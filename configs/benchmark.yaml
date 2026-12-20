@@ -1,0 +1,24 @@
+# Main benchmark settings. Override any value with --set key.sub=value.
+output_dir: results
+models_file: configs/models.yaml
+tasks_file: configs/tasks.yaml
+suites: [arabic_retrieval, synthetic, arabic_reranking, arabic_sts, english_retrieval]
+
+run:                         # the same for every model, and saved with every result
+  device: auto               # auto = cuda, then mps, then cpu
+  seed: 42
+  batch_size: 32             # a model entry can override it (batch_size: 8 for a large model)
+  max_seq_length: 512        # cap on input tokens for every model; null = each model's own maximum
+  overwrite_strategy: only-missing   # MTEB cache: rerun only tasks without a saved result
+  raise_error: false         # true = stop at the first failing task (useful when debugging)
+  show_progress_bar: true
+
+chunking: "Public tasks: passages as provided by each dataset. Synthetic set: sentence-aware chunks of at most 350 e5 tokens with 50 tokens overlap (data/synthetic_wikipedia_ar/config_used.yaml)."
+
+efficiency:
+  enabled: true
+  texts: data/synthetic_wikipedia_ar   # timing texts: queries and passages of the synthetic set
+  n_queries: 200             # timed one by one (batch size 1)
+  n_documents: 640           # timed in batches of batch_size
+  batch_size: 32
+  warmup: 5

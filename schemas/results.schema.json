@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "arbench/results.schema.json",
+  "title": "Benchmark results of one model (results/<model>/results.json)",
+  "type": "object",
+  "required": ["schema_version", "model", "run", "not_zero_shot_on", "tasks", "errors", "efficiency"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "model": {
+      "description": "The model and the settings it was evaluated with.",
+      "type": "object",
+      "required": ["name", "model", "loader", "revision", "prompts", "max_seq_length", "embedding_dim",
+                   "normalized_by_model", "similarity", "n_parameters", "size_mb"],
+      "properties": {
+        "name": {"type": "string"},
+        "model": {"type": "string", "description": "Hugging Face id or API model name"},
+        "loader": {"enum": ["mteb", "sentence_transformers", "openai"]},
+        "revision": {"type": ["string", "null"]},
+        "prompts": {"type": ["object", "null"], "description": "Text put in front of queries / documents, per prompt type or task"},
+        "max_seq_length": {"type": ["integer", "null"]},
+        "max_seq_length_cap": {"type": ["integer", "null"]},
+        "embedding_dim": {"type": ["integer", "null"]},
+        "normalized_by_model": {"type": ["boolean", "null"]},
+        "similarity": {"type": "string"},
+        "training_datasets": {"type": ["array", "null"], "items": {"type": "string"}},
+        "declared_training_overlap": {"type": ["array", "null"], "items": {"type": "string"}},
+        "n_parameters": {"type": ["integer", "null"]},
+        "size_mb": {"type": ["number", "null"]},
+        "dtype": {"type": ["string", "null"]}
+      }
+    },
+    "run": {
+      "description": "Fixed run settings and the environment, for reproducibility.",
+      "type": "object",
+      "required": ["started_at", "finished_at", "seed", "batch_size", "chunking", "config_hash", "environment"],
+      "properties": {
+        "started_at": {"type": "string"},
+        "finished_at": {"type": "string"},
+        "evaluation_seconds": {"type": "number"},
+        "seed": {"type": "integer"},
+        "batch_size": {"type": "integer"},
+        "chunking": {"type": "string"},
+        "config_hash": {"type": "string"},
+        "environment": {
+          "type": "object",
+          "required": ["device", "gpu", "mteb", "torch", "sentence_transformers", "python"],
+          "properties": {
+            "device": {"type": "string"},
+            "gpu": {"type": ["string", "null"]},
+            "gpu_count": {"type": "integer"},
+            "cuda": {"type": ["string", "null"]},
+            "cpu": {"type": ["string", "null"]},
+            "platform": {"type": "string"},
+            "python": {"type": "string"},
+            "torch": {"type": "string"},
+            "transformers": {"type": "string"},
+            "sentence_transformers": {"type": "string"},
+            "mteb": {"type": "string"},
+            "benchmark_commit": {"type": ["string", "null"]}
+          }
+        }
+      }
+    },
+    "not_zero_shot_on": {
+      "description": "Benchmark tasks whose data the model reports training on.",
+      "type": "array", "items": {"type": "string"}
+    },
+    "tasks": {
+      "description": "One entry per suite, task, subset and split.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["suite", "task", "task_type", "source", "subset", "split", "main_metric", "main_score", "metrics"],
+        "properties": {
+          "suite": {"type": "string"},
+          "task": {"type": "string"},
+          "task_type": {"type": "string"},
+          "source": {"enum": ["mteb", "local"]},
+          "subset": {"type": "string"},
+          "split": {"type": "string"},
+          "main_metric": {"type": "string"},
+          "main_score": {"type": "number"},
+          "metrics": {"type": "object", "additionalProperties": {"type": "number"}},
+          "evaluation_time_s": {"type": ["number", "null"]},
+          "dataset_revision": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {"type": "object", "required": ["task", "error"]}
+    },
+    "efficiency": {
+      "type": ["object", "null"],
+      "properties": {
+        "query_latency_ms_p50": {"type": "number"},
+        "query_latency_ms_p95": {"type": "number"},
+        "doc_batch_latency_ms_p50": {"type": "number"},
+        "doc_batch_latency_ms_p95": {"type": "number"},
+        "throughput_docs_per_s": {"type": "number"},
+        "peak_gpu_memory_mb": {"type": ["number", "null"]},
+        "embedding_dim": {"type": "integer"},
+        "index_mb_per_1m_docs": {"type": "number"},
+        "n_parameters": {"type": ["integer", "null"]},
+        "size_mb": {"type": ["number", "null"]},
+        "max_seq_length": {"type": ["integer", "null"]},
+        "n_queries_timed": {"type": "integer"},
+        "n_docs_timed": {"type": "integer"},
+        "batch_size": {"type": "integer"}
+      }
+    }
+  }
+}

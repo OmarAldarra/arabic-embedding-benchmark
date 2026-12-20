@@ -1,0 +1,24 @@
+# Validation: rerun two known models and compare with their published MTEB scores.
+#   arbench validate
+# Published scores: github.com/embeddings-benchmark/results, results/<model>/<revision>/<task>.json.
+# Only scores computed on the same dataset revision as the MTEB version we pin are listed;
+# a score computed on an older revision of a dataset cannot be expected to match.
+extends: benchmark.yaml
+output_dir: results_validation
+models_file: configs/validation_models.yaml
+tasks_file: configs/validation_tasks.yaml
+suites: [validation]
+
+run:
+  max_seq_length: null       # the published runs used each model's own maximum length
+
+efficiency:
+  enabled: false
+
+validation:
+  tolerance: 0.01            # +/- 1 point on the x100 scale
+  published:
+    - {model: e5-small, task: STS22.v2, subset: ar, split: test, metric: cosine_spearman, score: 0.614387, mteb_version: 1.18.0}
+    - {model: e5-small, task: MLQARetrieval, subset: ara-ara, split: test, metric: ndcg_at_10, score: 0.5942, mteb_version: 2.1.17}
+    - {model: e5-base, task: STS22.v2, subset: ar, split: test, metric: cosine_spearman, score: 0.610508, mteb_version: 1.12.75}
+    - {model: e5-base, task: STS17, subset: ar-ar, split: test, metric: cosine_spearman, score: 0.744834, mteb_version: 1.12.75}

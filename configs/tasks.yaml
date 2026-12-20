@@ -1,0 +1,69 @@
+# Task suites. Each suite has one main metric (never mixed with another metric) and a weight
+# in the final score. Why each suite and task is included: METHODOLOGY.md, sections 3 and 4.
+suites:
+  arabic_retrieval:          # the core of RAG: finding the passage that holds the answer
+    weight: 0.45
+    main_metric: ndcg_at_10
+    tasks:
+      - name: MIRACLRetrievalHardNegatives   # native Arabic Wikipedia questions, human judgments
+        subsets: [ar]
+        splits: [dev]
+      - name: MLQARetrieval                  # Wikipedia QA (MSA)
+        subsets: [ara-ara]
+        splits: [test]
+      - name: XPQARetrieval                  # product questions and answers (e-commerce)
+        subsets: [ara-ara]
+        splits: [test]
+      - name: SadeemQuestionRetrieval.v2     # Arabic questions to articles
+        splits: [test]
+      - name: WebFAQRetrieval                # FAQ pages from the web, close to FAQ-style RAG
+        subsets: [ara]
+        splits: [test]
+
+  synthetic:                 # our own set, made with the subtask 2 pipeline
+    weight: 0.20
+    main_metric: ndcg_at_10
+    tasks:
+      - name: SyntheticWikiArRetrieval
+        local_beir: data/synthetic_wikipedia_ar
+        splits: [dev, test]
+        selected_with: intfloat/multilingual-e5-base   # round-trip filter model: flagged in the results
+        description: "LLM-generated Arabic queries (factual, keyword, paraphrase) for Arabic Wikipedia passages, filtered by round-trip, deduplication and an LLM judge."
+      - name: SyntheticWikiArReviewedRetrieval
+        local_beir: data/synthetic_wikipedia_ar
+        review_csv: data/synthetic_wikipedia_ar/review_sample.csv
+        splits: [dev, test]
+        selected_with: intfloat/multilingual-e5-base
+        description: "The reviewed queries of the synthetic set that passed every review criterion."
+
+  arabic_reranking:          # second stage of RAG: ordering a short candidate list
+    weight: 0.15
+    main_metric: ndcg_at_10
+    tasks:
+      - name: MIRACLReranking
+        subsets: [ar]
+        splits: [dev]
+      - name: NamaaMrTydiReranking
+        splits: [test]
+
+  arabic_sts:                # sentence similarity: little weight, it says little about RAG
+    weight: 0.10
+    main_metric: cosine_spearman
+    tasks:
+      - name: STS17
+        subsets: [ar-ar]
+        splits: [test]
+      - name: STS22.v2
+        subsets: [ar]
+        splits: [test]
+
+  english_retrieval:         # secondary language
+    weight: 0.10
+    main_metric: ndcg_at_10
+    tasks:
+      - name: MLQARetrieval
+        subsets: [eng-eng]
+        splits: [test]
+      - name: MultilingualNanoMSMARCORetrieval
+        subsets: [en]
+        splits: [test]

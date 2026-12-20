@@ -1,0 +1,17 @@
+# Small public Arabic tasks with published scores for both validation models. They run on a CPU.
+suites:
+  validation:
+    weight: 1
+    main_metric: ndcg_at_10
+    tasks:
+      - name: STS22.v2
+        subsets: [ar]
+        splits: [test]
+        main_metric: cosine_spearman
+      - name: STS17
+        subsets: [ar-ar]
+        splits: [test]
+        main_metric: cosine_spearman
+      - name: MLQARetrieval
+        subsets: [ara-ara]
+        splits: [test]

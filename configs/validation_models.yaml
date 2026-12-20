@@ -1,0 +1,10 @@
+# The two models of the validation run, pinned to the revisions of the published scores.
+models:
+  - name: e5-small
+    model: intfloat/multilingual-e5-small
+    loader: mteb
+    revision: fd1525a9fd15316a2d503bf26ab031a61d056e98
+  - name: e5-base
+    model: intfloat/multilingual-e5-base
+    loader: mteb
+    revision: d13f1b27baf31030b7fd040960d60d909913633f

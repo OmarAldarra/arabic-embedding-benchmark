@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arbench"
+version = "0.1.0"
+description = "Arabic-first embedding benchmark: one command runs a model on all tasks with fixed, logged settings"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mteb==2.28.9",               # pinned: scores must be comparable between runs
+    "sentence-transformers>=3.0",
+    "datasets",
+    "numpy",
+    "pyyaml",
+    "python-dotenv",
+]
+
+[project.optional-dependencies]
+api = ["openai>=1.40"]
+dev = ["pytest", "ranx", "pytrec-eval-terrier", "jsonschema"]
+
+[project.scripts]
+arbench = "arbench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
