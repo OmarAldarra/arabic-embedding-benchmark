@@ -1,4 +1,4 @@
-"""Command line.
+"""Command line: the entry point of the benchmark.
 
     arbench run                                  every model in the models file on every task
     arbench run --models e5-base --suites synthetic   a subset (names as in the config files)
@@ -11,9 +11,8 @@ Every command takes --config FILE (default configs/benchmark.yaml) and --set key
 import argparse
 import logging
 import sys
-from pathlib import Path
 
-from arbench.config import load_config, read_yaml
+from arbench.helpers.config import load_config, read_yaml
 
 log = logging.getLogger("arbench")
 NOISY_LOGGERS = ("httpx", "httpx2", "httpcore", "huggingface_hub", "sentence_transformers", "transformers",
@@ -27,6 +26,7 @@ def setup_logging() -> None:
 
 
 def split_names(text: str | None) -> list[str] | None:
+    """"e5-small, bge-m3" -> ["e5-small", "bge-m3"]; nothing -> None (= all)."""
     return [x.strip() for x in text.split(",") if x.strip()] if text else None
 
 
@@ -51,7 +51,7 @@ def selected_suites(cfg: dict, tasks_cfg: dict, names: list[str] | None) -> list
     return suites
 
 
-def main(argv: list[str] | None = None) -> None:
+def parse_args(argv: list[str] | None):
     parser = argparse.ArgumentParser(prog="arbench", description="Arabic-first embedding benchmark")
     commands = parser.add_subparsers(dest="command", required=True)
     for name, text in (("run", "evaluate models"), ("report", "build the results tables"),
@@ -63,7 +63,11 @@ def main(argv: list[str] | None = None) -> None:
             sub.add_argument("--models", help="comma-separated model names (default: all in the models file)")
             sub.add_argument("--suites", help="comma-separated suites (default: all in the config)")
             sub.add_argument("--tasks", help="comma-separated task names, to run only some tasks")
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
     setup_logging()
 
     cfg = load_config(args.config, args.set)
@@ -71,9 +75,9 @@ def main(argv: list[str] | None = None) -> None:
     suites = selected_suites(cfg, tasks_cfg, split_names(getattr(args, "suites", None)))
 
     if args.command == "report":
-        from arbench.report import write
+        from arbench.controllers import ReportController
 
-        path = write(cfg["output_dir"], tasks_cfg, suites)
+        path = ReportController(cfg, tasks_cfg, suites).write()
         print(path.read_text(encoding="utf-8"))
         log.info("Wrote %s, summary.csv and scores_all.csv", path)
         return
@@ -88,27 +92,22 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"   {t['name']}  subsets={t.get('subsets', 'all')} splits={t.get('splits', 'default')}")
         return
 
-    from arbench.runner import run_benchmark
-    from arbench.tasks import build_tasks
+    from arbench.controllers import EvaluationController, ReportController, ValidationController
+    from arbench.stores.tasks import TaskProviderFactory
 
-    specs = build_tasks(tasks_cfg, suites, split_names(args.tasks))
-    records = run_benchmark(cfg, models, specs)
+    specs = TaskProviderFactory().build_tasks(tasks_cfg, suites, split_names(args.tasks))
+    records = EvaluationController(cfg).run_benchmark(models, specs)
 
     if args.command == "validate":
-        from arbench.validate import compare, write
-
-        val = cfg["validation"]
-        rows = compare(records, val["published"], val["tolerance"])
-        env = records[0]["run"]["environment"] if records else None
-        path = write(Path(cfg["output_dir"]), rows, val["tolerance"], env)
+        validation = ValidationController(cfg)
+        rows = validation.compare(records)
+        path = validation.write(rows, records[0]["run"]["environment"] if records else None)
         print(path.read_text(encoding="utf-8"))
         if not all(r["ok"] for r in rows):
             sys.exit(1)
         return
 
-    from arbench.report import write
-
-    path = write(cfg["output_dir"], tasks_cfg, suites)
+    path = ReportController(cfg, tasks_cfg, suites).write()
     log.info("Leaderboard: %s", path)
 
 

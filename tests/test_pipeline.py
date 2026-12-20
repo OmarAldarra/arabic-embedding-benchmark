@@ -7,10 +7,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from arbench import report, runner
-from arbench.config import load_config, read_yaml
-from arbench.metrics import evaluate
-from arbench.tasks import build_tasks, read_beir, reviewed_query_ids
+from arbench.controllers import EvaluationController, ReportController
+from arbench.helpers.config import load_config, read_yaml
+from arbench.helpers.metrics import evaluate
+from arbench.stores.tasks import TaskProviderFactory
+from arbench.stores.tasks.providers.LocalBEIRTaskProvider import read_beir, reviewed_query_ids
 from tests.fakes import HashEncoder, fake_load_model
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,15 +30,10 @@ def run_dir(tmp_path_factory):
         entry["local_beir"] = str(DATA)
         if "review_csv" in entry:
             entry["review_csv"] = str(DATA / "human_review_eval_60.csv")
-    specs = build_tasks(tasks_cfg, ["synthetic"])
+    specs = TaskProviderFactory().build_tasks(tasks_cfg, ["synthetic"])
     models = [{"name": "fake-a", "model": "fake/a"}, {"name": "fake-b", "model": "fake/b", "batch_size": 8}]
-    original = runner.load_model
-    runner.load_model = fake_load_model
-    try:
-        records = runner.run_benchmark(cfg, models, specs)
-    finally:
-        runner.load_model = original
-    report.write(out, tasks_cfg, ["synthetic"])
+    records = EvaluationController(cfg, load_model=fake_load_model).run_benchmark(models, specs)
+    ReportController(cfg, tasks_cfg, ["synthetic"]).write()
     return out, records
 
 

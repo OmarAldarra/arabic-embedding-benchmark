@@ -195,7 +195,7 @@ NanoMSMARCO is small (50 queries), which is enough for a check but not for fine 
 
 ## 4. Quality metrics
 
-MTEB computes every metric. `src/arbench/metrics.py` holds an independent implementation of the
+MTEB computes every metric. `src/arbench/helpers/metrics.py` holds an independent implementation of the
 retrieval metrics. The tests check it against two other libraries (ranx and pytrec_eval), and
 check MTEB's scores against it on the same model and data (`tests/test_pipeline.py`).
 
@@ -222,7 +222,7 @@ Reported for retrieval and reranking:
 
 - saved in `results.json` and `scores.csv`: nDCG@10, MAP@10/100/1000, MRR@10,
   Recall@1/5/10/20/100, Hit@1/5/10 and Precision@1/5 (the list is `KEEP_METRICS` in
-  `src/arbench/runner.py`; MTEB computes more, which can be added there);
+  `src/arbench/controllers/EvaluationController.py`; MTEB computes more, which can be added there);
 - the leaderboard shows R@1, R@5, R@10, Hit@5, MRR@10, nDCG@10 and MAP@100.
 
 Main metric of each suite:

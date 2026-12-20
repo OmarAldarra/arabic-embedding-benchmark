@@ -166,18 +166,26 @@ What `results.json` holds:
 
 ```
 src/arbench/
-  cli.py          the arbench command
-  config.py       config loading (extends:, --set overrides, .env)
-  tasks.py        MTEB tasks and local BEIR sets as tasks
-  models.py       one interface for mteb, sentence-transformers and API models
-  runner.py       runs MTEB, collects scores and settings, writes results
-  efficiency.py   latency, throughput, memory and index size
-  metrics.py      independent retrieval metric code, used to check MTEB
-  report.py       final score, Borda points and leaderboard
-  validate.py     comparison with published scores
-data/synthetic_wikipedia_ar/   synthetic Arabic retrieval set (from the subtask 2 pipeline)
-schemas/results.schema.json    format of results.json
-tests/                         tests; they run without downloads
+  main.py                          the arbench command: reads the command line and calls the controllers
+  controllers/                     the steps of a run
+    BaseController.py              what all controllers share: config, output folder, logger, seed
+    EvaluationController.py        runs MTEB on every model and task, writes results.json and scores.csv
+    EfficiencyController.py        latency, throughput, memory and index size
+    ReportController.py            final score, Borda points and leaderboard
+    ValidationController.py        comparison with published scores
+  stores/                          where models and tasks come from (one provider per source)
+    embedding/                     EmbeddingInterface, EmbeddingProviderFactory and providers/:
+                                   MTEBProvider, SentenceTransformersProvider, OpenAIProvider
+    tasks/                         TaskInterface, TaskProviderFactory and providers/:
+                                   MTEBTaskProvider, LocalBEIRTaskProvider
+  models/                          data objects: TaskSpec, LoadedModel, and enums/
+  helpers/
+    config.py                      config loading (extends:, --set overrides, .env)
+    metrics.py                     independent retrieval metric code, used to check MTEB
+data/synthetic_wikipedia_ar/       synthetic Arabic retrieval set (from the subtask 2 pipeline)
+schemas/results.schema.json        format of results.json
+tests/                             tests; they run without downloads
+docs/CODE_GUIDE_AR.md              the code explained file by file, in Arabic
 ```
 
 ## 9. Troubleshooting

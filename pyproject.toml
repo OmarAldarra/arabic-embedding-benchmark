@@ -22,10 +22,16 @@ api = ["openai>=1.40"]
 dev = ["pytest", "ranx", "pytrec-eval-terrier", "jsonschema"]
 
 [project.scripts]
-arbench = "arbench.cli:main"
+arbench = "arbench.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.ruff]
 line-length = 120
+
+[tool.ruff.lint.per-file-ignores]
+# Class modules are named after their class (controllers/EvaluationController.py), and each
+# package's __init__.py re-exports its classes, as in the project layout we follow.
+"src/arbench/**/*.py" = ["N999"]
+"__init__.py" = ["F401"]

@@ -1,0 +1,2 @@
+from .LocalBEIRTaskProvider import LocalBEIRTaskProvider
+from .MTEBTaskProvider import MTEBTaskProvider

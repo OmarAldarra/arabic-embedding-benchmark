@@ -17,7 +17,7 @@ def deep_merge(base: dict, override: dict) -> dict:
 
 
 def parse_override(text: str) -> dict:
-    """Turn "run.batch_size=64" into {"generation": {"model": "gpt-4o"}}."""
+    """Turn "run.batch_size=64" into {"run": {"batch_size": 64}}."""
     if "=" not in text:
         raise ValueError(f"Override must look like key.sub=value, got: {text!r}")
     dotted_key, raw_value = text.split("=", 1)

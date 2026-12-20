@@ -1,8 +1,7 @@
 """Final score, Borda points, ranks and the validation comparison, on hand-made results."""
 import pytest
 
-from arbench.report import borda, build, competition_ranks, final_score
-from arbench.validate import compare, to_markdown
+from arbench.controllers import ReportController, ValidationController
 
 TASKS_CFG = {"suites": {
     "retrieval": {"weight": 0.6, "main_metric": "ndcg_at_10", "tasks": [{"name": "A"}, {"name": "B"}]},
@@ -21,6 +20,10 @@ def record(name, rows):
             "run": {"environment": {"device": "cpu"}}}
 
 
+def report(suites):
+    return ReportController({"output_dir": "unused"}, TASKS_CFG, suites)
+
+
 GOOD = record("good", [row("retrieval", "A", 0.8, split="dev"), row("retrieval", "A", 0.6),
                        row("retrieval", "B", 0.5), row("sts", "C", 0.9, task_type="STS")])
 BAD = record("bad", [row("retrieval", "A", 0.2), row("retrieval", "B", 0.1), row("sts", "C", 0.5, task_type="STS")])
@@ -29,29 +32,29 @@ PARTIAL = record("partial", [row("retrieval", "A", 0.9), row("sts", "C", 0.9, ta
 
 def test_final_score_is_weighted_mean_of_suites():
     # task A = mean of its splits (0.7); retrieval = (0.7 + 0.5) / 2 = 0.6; final = 0.6*0.6 + 0.4*0.9
-    assert final_score(GOOD, TASKS_CFG, ["retrieval", "sts"]) == pytest.approx(0.6 * 0.6 + 0.4 * 0.9)
+    assert report(["retrieval", "sts"]).final_score(GOOD) == pytest.approx(0.6 * 0.6 + 0.4 * 0.9)
     # only the selected suites count, weights divided by their sum
-    assert final_score(GOOD, TASKS_CFG, ["sts"]) == pytest.approx(0.9)
+    assert report(["sts"]).final_score(GOOD) == pytest.approx(0.9)
     # a suite with weight 0 is reported but never needed for the final score
-    assert final_score(GOOD, TASKS_CFG, ["retrieval", "sts", "extra"]) == pytest.approx(0.6 * 0.6 + 0.4 * 0.9)
+    assert report(["retrieval", "sts", "extra"]).final_score(GOOD) == pytest.approx(0.6 * 0.6 + 0.4 * 0.9)
 
 
 def test_missing_task_means_no_final_score():
-    assert final_score(PARTIAL, TASKS_CFG, ["retrieval", "sts"]) is None
+    assert report(["retrieval", "sts"]).final_score(PARTIAL) is None
 
 
 def test_borda_counts_models_beaten_per_task():
-    points = borda([GOOD, BAD, PARTIAL])
+    points = ReportController.borda([GOOD, BAD, PARTIAL])
     # A: partial 0.9 > good 0.7 > bad 0.2; B: good > bad; C: good = partial > bad
     assert points == {"partial": 2 + 0 + 1, "good": 1 + 1 + 1, "bad": 0}
 
 
 def test_ties_share_a_rank():
-    assert competition_ranks([(1,), (1,), (2,)]) == [1, 1, 3]
+    assert ReportController.competition_ranks([(1,), (1,), (2,)]) == [1, 1, 3]
 
 
 def test_leaderboard_order_and_incomplete():
-    markdown, summary = build([BAD, PARTIAL, GOOD], TASKS_CFG, ["retrieval", "sts"])
+    markdown, summary = report(["retrieval", "sts"]).build([BAD, PARTIAL, GOOD])
     assert [r["model"] for r in summary] == ["good", "bad", "partial"]
     assert "| 3 | partial | incomplete |" in markdown
     assert "Retrieval metrics, mean over the retrieval tasks" in markdown
@@ -64,17 +67,20 @@ def test_validation_compare():
         {"model": "good", "task": "B", "subset": "default", "split": "test", "metric": "ndcg_at_10", "score": 0.52},
         {"model": "good", "task": "Z", "subset": "default", "split": "test", "metric": "ndcg_at_10", "score": 0.5},
     ]
-    rows = compare([GOOD], published, tolerance=0.01)
+    validation = ValidationController({"validation": {"published": published, "tolerance": 0.01}})
+    rows = validation.compare([GOOD])
     assert [r["ok"] for r in rows] == [True, False, False]
     assert rows[0]["difference"] == pytest.approx(-0.005)
     assert rows[2]["measured"] is None
-    text = to_markdown(rows, 0.01, None)
+    text = validation.to_markdown(rows, None)
     assert "Passed 1 of 3" in text and "missing" in text
 
 
 def test_model_used_to_build_a_task_is_flagged():
-    from arbench.runner import overlap_flags
-    from arbench.tasks import TaskSpec
+    from arbench.controllers import EvaluationController
+    from arbench.models import TaskSpec
+
+    overlap_flags = EvaluationController.overlap_flags
 
     specs = [TaskSpec("s", "Synth", "ndcg_at_10", None, notes={"selected_with": "org/filter-model"}),
              TaskSpec("s", "MIRACLRetrieval", "ndcg_at_10", None)]

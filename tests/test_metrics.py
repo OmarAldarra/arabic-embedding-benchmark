@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from arbench.metrics import evaluate, query_metrics, ranked
+from arbench.helpers.metrics import evaluate, query_metrics, ranked
 
 
 def random_case(seed: int, n_queries=30, n_docs=60):

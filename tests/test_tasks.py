@@ -3,7 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from arbench.tasks import build_tasks, folder_hash, read_beir, reviewed_query_ids, unique_tasks
+from arbench.stores.tasks import TaskProviderFactory
+from arbench.stores.tasks.providers.LocalBEIRTaskProvider import folder_hash, read_beir, reviewed_query_ids
+
+build_tasks = TaskProviderFactory().build_tasks
+unique_tasks = TaskProviderFactory.unique_tasks
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "synthetic_wikipedia_ar"
 
