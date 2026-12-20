@@ -31,10 +31,10 @@ suites:
         description: "LLM-generated Arabic queries (factual, keyword, paraphrase) for Arabic Wikipedia passages, filtered by round-trip, deduplication and an LLM judge."
       - name: SyntheticWikiArReviewedRetrieval
         local_beir: data/synthetic_wikipedia_ar
-        review_csv: data/synthetic_wikipedia_ar/review_sample.csv
+        review_csv: data/synthetic_wikipedia_ar/human_review_eval_60.csv   # human review
         splits: [dev, test]
         selected_with: intfloat/multilingual-e5-base
-        description: "The reviewed queries of the synthetic set that passed every review criterion."
+        description: "The queries of the synthetic set that passed every criterion of a human review (60 reviewed dev and test queries)."
 
   arabic_reranking:          # second stage of RAG: ordering a short candidate list
     weight: 0.15

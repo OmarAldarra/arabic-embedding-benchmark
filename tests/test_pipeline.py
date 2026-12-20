@@ -28,7 +28,7 @@ def run_dir(tmp_path_factory):
     for entry in tasks_cfg["suites"]["synthetic"]["tasks"]:   # make paths independent of the working directory
         entry["local_beir"] = str(DATA)
         if "review_csv" in entry:
-            entry["review_csv"] = str(DATA / "review_sample.csv")
+            entry["review_csv"] = str(DATA / "human_review_eval_60.csv")
     specs = build_tasks(tasks_cfg, ["synthetic"])
     models = [{"name": "fake-a", "model": "fake/a"}, {"name": "fake-b", "model": "fake/b", "batch_size": 8}]
     original = runner.load_model
@@ -98,7 +98,7 @@ def test_mteb_scores_match_our_metrics(run_dir, split):
 
 def test_reviewed_subset_is_smaller(run_dir):
     _, records = run_dir
-    keep = reviewed_query_ids(DATA / "review_sample.csv")
+    keep = reviewed_query_ids(DATA / "human_review_eval_60.csv")
     _, queries, _ = read_beir(DATA, "test", keep)
     assert 0 < len(queries) < 137
     row = next(r for r in records[0]["tasks"] if r["task"] == "SyntheticWikiArReviewedRetrieval" and r["split"] == "test")

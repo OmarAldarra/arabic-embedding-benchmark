@@ -126,7 +126,8 @@ Two tasks are built from this set:
 
 - **SyntheticWikiArRetrieval**: all dev and test queries.
 - **SyntheticWikiArReviewedRetrieval**: only the queries that passed every criterion of the
-  quality review (answerable, natural, right type), with the same corpus.
+  human review (answerable, natural, right type), with the same corpus: 50 queries
+  (22 dev, 28 test).
 
 Caveats, which a reader of the results must know:
 
@@ -138,13 +139,20 @@ Caveats, which a reader of the results must know:
    - Results show the task under "Not zero-shot on" for that model.
    - Read this suite as a check on our own domain, not as an unbiased ranking. This is one
      reason its weight is 0.20 and not more.
-2. **The reviewed subset is small, and the review was not done by a person.**
-   - The quality review covered a stratified sample of 99 queries; 84.8% passed all three
-     criteria.
-   - The judgments were made with an independent LLM (Claude), not by a human annotator.
-   - Only 21 of the reviewed queries are in dev or test (9 dev, 12 test), so scores on the
-     reviewed task have a wide margin of error.
-   - A human review of the dev and test queries is the next step (section 12).
+2. **The human-reviewed subset is small, and has one reviewer.**
+   - A person reviewed a random sample of 60 dev and test queries, 20 of each type
+     (`human_review_eval_60.csv`). The rules are in the subtask 2 repository,
+     `sample/wikipedia_ar/REVIEW_GUIDE_AR.md`.
+   - 55 rows were judged independently. For 5 rows the reviewer had seen an LLM's suggestion
+     first; they are marked `Omar+Claude`.
+   - 83.3% passed all three criteria (50 of 60; 95% interval 72–91%). By type: factual 85%,
+     keyword 90%, paraphrase 75%.
+   - The main problems found: questions that depend on the passage ("this dessert", "last
+     academic year"), and paraphrases that drift from what the passage says.
+   - With 50 queries, scores on the reviewed task have a wide margin of error. There is one
+     reviewer, so agreement between reviewers is not measured.
+   - An earlier review of 99 queries from all splits was made with an LLM (Claude) and is kept
+     in `review_sample.csv` for comparison: 84.8% passed.
 3. **The passages were chunked with the multilingual-e5-base tokenizer** (350 tokens). Models
    whose tokenizer splits Arabic into more tokens may see a passage cut at their maximum length.
    The length cap is logged (section 7).
@@ -438,10 +446,10 @@ How the data is tracked:
    - Next step: generate dialect questions with the subtask 2 pipeline (`dialect_question` in
      its config) for the same passages.
    - Then have native speakers check a sample, and add a `synthetic_dialect` suite.
-2. **Human review of the synthetic evaluation queries.** The current review was made with an
-   LLM and covers only 21 dev and test queries.
-   - Next step: have a person review all 249 dev and test queries, or at least a stratified
-     200, with the same three criteria.
+2. **Larger human review.** The human review covers 60 of the 249 dev and test queries, by one
+   person.
+   - Next step: review all 249 (the blank sheet `human_review_eval.csv` is in the subtask 2
+     repository), with a second reviewer on part of them to measure agreement.
    - Then point `review_csv` to that file.
 3. **The round-trip filter** (section 3) biases the synthetic set towards multilingual-e5-base.
    A future version can filter with several different models, or keep every query that the
