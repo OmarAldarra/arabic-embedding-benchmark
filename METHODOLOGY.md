@@ -342,15 +342,28 @@ To show that the pipeline reproduces known numbers, `arbench validate` reruns tw
 on public Arabic tasks and compares them with their scores in the official MTEB results
 repository (`github.com/embeddings-benchmark/results`).
 
-| Model (revision) | Task | Published |
-|---|---|---|
-| multilingual-e5-small (`fd1525a`) | STS22.v2 `ar` test, Spearman | 61.44 |
-| multilingual-e5-small (`fd1525a`) | MLQARetrieval `ara-ara` test, nDCG@10 | 59.42 |
-| multilingual-e5-base (`d13f1b2`) | STS22.v2 `ar` test, Spearman | 61.05 |
-| multilingual-e5-base (`d13f1b2`) | STS17 `ar-ar` test, Spearman | 74.48 |
+| Model (revision) | Run with the prompts of | Task | Published | Published with |
+|---|---|---|---|---|
+| multilingual-e5-small (`fd1525a`) | MTEB 2 | STS22.v2 `ar` test, Spearman | 61.44 | MTEB 1.18.0 |
+| multilingual-e5-small (`fd1525a`) | MTEB 2 | MLQARetrieval `ara-ara` test, nDCG@10 | 59.42 | MTEB 2.1.17 |
+| multilingual-e5-small (`fd1525a`) | MTEB 2 | HUMESTS22 `ar` test, Spearman | 28.80 | MTEB 1.34.7 |
+| multilingual-e5-base (`d13f1b2`) | MTEB 2 | HUMESTS22 `ar` test, Spearman | 31.00 | MTEB 1.34.7 |
+| multilingual-e5-base (`d13f1b2`) | MTEB 1.12 | STS22.v2 `ar` test, Spearman | 61.05 | MTEB 1.12.75 |
+| multilingual-e5-base (`d13f1b2`) | MTEB 1.12 | STS17 `ar-ar` test, Spearman | 74.48 | MTEB 1.12.75 |
 
 - Only published scores computed on the **same dataset revision** as MTEB 2.28.9 were used.
   Older results on other revisions were left out, because they cannot be expected to match.
+- **Prompts must match the published run.**
+  - In MTEB 1.12, the e5 wrapper put `query: ` in front of every sentence of an STS task.
+  - MTEB 2 puts nothing there, because e5's registered prompts only name queries and documents.
+  - On STS17 (short sentences) this changes e5-base by about 2 points: a first run without the
+    prefix gave 76.63 against the published 74.48. On STS22 (long articles) the change is small.
+  - So the e5-base scores published with MTEB 1.12 are compared with
+    `e5-base-mteb1.12-prompts`: the same weights with the MTEB 1.12 prompts
+    (`configs/validation_models.yaml`). Newer published scores are compared with the models as
+    MTEB 2 registers them, which is also how the benchmark runs them.
+  - Because two entries share the same weights and differ only in prompts, the validation run
+    does not reuse MTEB's cache (`overwrite_strategy: always`).
 - The validation uses each model's own maximum length (no 512 cap), as in the published runs.
 - **Tolerance: ±1 point** (0.01). Small differences come from hardware, library versions and
   floating-point order.

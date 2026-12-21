@@ -11,14 +11,22 @@ suites: [validation]
 
 run:
   max_seq_length: null       # the published runs used each model's own maximum length
+  # Two entries share the e5-base weights and differ only in prompts. MTEB's cache is keyed by
+  # model and revision, not by prompts, so the cache must not be reused between them.
+  overwrite_strategy: always
 
 efficiency:
   enabled: false
 
 validation:
   tolerance: 0.01            # +/- 1 point on the x100 scale
+  # Each published score is compared with a run that uses the same prompts as the run that
+  # produced it: scores from MTEB 1.12 with e5-base-mteb1.12-prompts, newer ones with the models
+  # as MTEB 2 registers them.
   published:
     - {model: e5-small, task: STS22.v2, subset: ar, split: test, metric: cosine_spearman, score: 0.614387, mteb_version: 1.18.0}
     - {model: e5-small, task: MLQARetrieval, subset: ara-ara, split: test, metric: ndcg_at_10, score: 0.5942, mteb_version: 2.1.17}
-    - {model: e5-base, task: STS22.v2, subset: ar, split: test, metric: cosine_spearman, score: 0.610508, mteb_version: 1.12.75}
-    - {model: e5-base, task: STS17, subset: ar-ar, split: test, metric: cosine_spearman, score: 0.744834, mteb_version: 1.12.75}
+    - {model: e5-small, task: HUMESTS22, subset: ar, split: test, metric: cosine_spearman, score: 0.287968, mteb_version: 1.34.7}
+    - {model: e5-base, task: HUMESTS22, subset: ar, split: test, metric: cosine_spearman, score: 0.310031, mteb_version: 1.34.7}
+    - {model: e5-base-mteb1.12-prompts, task: STS22.v2, subset: ar, split: test, metric: cosine_spearman, score: 0.610508, mteb_version: 1.12.75}
+    - {model: e5-base-mteb1.12-prompts, task: STS17, subset: ar-ar, split: test, metric: cosine_spearman, score: 0.744834, mteb_version: 1.12.75}

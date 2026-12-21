@@ -53,7 +53,7 @@ arbench list
 
 This shows the models and tasks the default config selects.
 
-## 3. Validate: reproduce published scores (CPU is fine, about 15–30 minutes)
+## 3. Validate: reproduce published scores (CPU is fine, about 20–40 minutes)
 
 ```bash
 arbench validate
@@ -61,7 +61,9 @@ arbench validate
 
 What it does:
 
-- Reruns `multilingual-e5-small` and `multilingual-e5-base` on three public Arabic tasks.
+- Reruns `multilingual-e5-small` and `multilingual-e5-base` on four small public Arabic tasks.
+  e5-base runs twice: once as MTEB 2 runs it, and once with the prompts of the older MTEB
+  version that produced some of the published scores (METHODOLOGY.md, section 9).
 - Compares the scores with the numbers published in the official MTEB results.
 - Writes `results_validation/validation.md`.
 

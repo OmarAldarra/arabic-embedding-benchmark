@@ -1,4 +1,4 @@
-# Small public Arabic tasks with published scores for both validation models. They run on a CPU.
+# Small public Arabic tasks with published scores for the validation models. They run on a CPU.
 suites:
   validation:
     weight: 1
@@ -10,6 +10,10 @@ suites:
         main_metric: cosine_spearman
       - name: STS17
         subsets: [ar-ar]
+        splits: [test]
+        main_metric: cosine_spearman
+      - name: HUMESTS22
+        subsets: [ar]
         splits: [test]
         main_metric: cosine_spearman
       - name: MLQARetrieval
