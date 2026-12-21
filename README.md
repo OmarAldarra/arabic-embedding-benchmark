@@ -185,7 +185,6 @@ src/arbench/
 data/synthetic_wikipedia_ar/       synthetic Arabic retrieval set (from the subtask 2 pipeline)
 schemas/results.schema.json        format of results.json
 tests/                             tests; they run without downloads
-docs/CODE_GUIDE_AR.md              the code explained file by file, in Arabic
 ```
 
 ## 9. Troubleshooting
