@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شرح كود البنشمارك</title>
+<style>
+  :root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --bg:#ffffff; --soft:#f6f8fa; --accent:#0969da; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6edf3; --muted:#9198a1; --line:#3d444d; --bg:#0d1117; --soft:#151b23; --accent:#4493f8; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font: 17px/1.85 "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", Arial, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 32px 22px 80px; }
+  h1 { font-size: 2rem; border-bottom: 2px solid var(--line); padding-bottom: .3em; }
+  h2 { font-size: 1.5rem; margin-top: 2.6em; border-bottom: 1px solid var(--line); padding-bottom: .25em; }
+  h3 { font-size: 1.15rem; margin-top: 2em; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2.2em 0; }
+  code { font-family: Consolas, "Cascadia Code", Menlo, monospace; font-size: .88em;
+          background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: .08em .35em;
+          direction: ltr; unicode-bidi: isolate; }
+  pre { direction: ltr; text-align: left; background: var(--soft); border: 1px solid var(--line);
+         border-radius: 8px; padding: 14px 16px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; border: 0; padding: 0; font-size: .86em; unicode-bidi: normal; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--line); padding: 7px 12px; vertical-align: top; text-align: right; }
+  th { background: var(--soft); }
+  ol, ul { padding-inline-start: 1.6em; }
+  li { margin: .2em 0; }
+</style>
+</head>
+<body><main>
+<h1 id="_1">شرح الكود، ملف ملف</h1>
+<p>هاد الملف بيشرح كود البنشمارك من الصفر: شو عنا، لوين بدنا نوصل، كيف الكود مقسّم، وشو بيعمل كل
+ملف وكل دالة مهمة فيه.</p>
+<p>الكود مقسّم بنفس طريقة مشروع mini-rag:</p>
+<ul>
+<li><code>main.py</code> هو الباب.</li>
+<li><code>controllers/</code> فيها خطوات الشغل.</li>
+<li><code>stores/</code> فيها مصادر الموديلات والتاسكات، وكل مصدر إله provider، وفي interface وfactory.</li>
+<li><code>models/</code> فيها الـ data objects والـ enums.</li>
+<li><code>helpers/</code> فيها أدوات مساعدة.</li>
+</ul>
+<hr />
+<h2 id="_2">الفهرس</h2>
+<ol>
+<li><a href="#1">شو عنا ولوين بدنا نوصل</a></li>
+<li><a href="#2">التقسيمة: ليش هيك؟</a></li>
+<li><a href="#3-arbench-run">شو بيصير لما تكتب <code>arbench run</code>، خطوة خطوة</a></li>
+<li><a href="#4-mainpy"><code>main.py</code>: الباب</a></li>
+<li><a href="#5-helpers"><code>helpers/</code>: الإعدادات والمقاييس</a></li>
+<li><a href="#6-models-data-objects-enums"><code>models/</code>: الـ data objects والـ enums</a></li>
+<li><a href="#7-storesembedding"><code>stores/embedding/</code>: من وين منجيب الموديل</a></li>
+<li><a href="#8-storestasks"><code>stores/tasks/</code>: من وين منجيب الامتحان</a></li>
+<li><a href="#9-controllers"><code>controllers/</code>: خطوات الشغل</a></li>
+<li><a href="#10-configs"><code>configs/</code>: ملفات الإعدادات</a></li>
+<li><a href="#11-tests"><code>tests/</code>: كيف منتأكد إنو الكود صح</a></li>
+<li><a href="#12-results">شو بيطلع بالآخر (results/)</a></li>
+<li><a href="#13">أسئلة بتتكرر</a></li>
+</ol>
+<hr />
+<h2 id="1">1. شو عنا ولوين بدنا نوصل</h2>
+<p><strong>المشكلة:</strong> بدنا نبني نظام RAG بالعربي. أهم قطعة فيه هي موديل الـ embeddings:</p>
+<ul>
+<li>بيحوّل كل نص لـ vector، يعني قائمة أرقام.</li>
+<li>لما يجي سؤال، منحوّله لـ vector، ومندوّر على المقاطع اللي الـ vector تبعها أقرب إله.</li>
+</ul>
+<p>في موديلات كتير، ورهف اختارت 10 منهم. <strong>السؤال: أي واحد أحسن للعربي، وبأي كلفة؟</strong></p>
+<p><strong>الحل: بنشمارك.</strong> امتحان موحّد:</p>
+<ul>
+<li><strong>نفس الأسئلة:</strong> نفس الداتا ونفس التاسكات لكل الموديلات.</li>
+<li><strong>نفس الشروط:</strong> نفس الطول الأقصى، ونفس الـ seed، ونفس الجهاز.</li>
+<li><strong>نفس طريقة التصحيح:</strong> نفس المقاييس.</li>
+</ul>
+<p><strong>لوين بدنا نوصل:</strong> جدول (leaderboard) بيقلك لكل موديل:</p>
+<ul>
+<li>علامة الجودة بكل قسم من الامتحان، وعلامة نهائية.</li>
+<li>السرعة، والذاكرة، والحجم.</li>
+<li>كل الإعدادات اللي انشغّل فيها، لحتى أي حدا يقدر يعيد التجربة.</li>
+</ul>
+<p><strong>مين بيعمل الشغل التقيل؟</strong> مكتبة <strong>MTEB</strong>، وهي المستعملة بالـ leaderboard العالمي للـ embeddings:</p>
+<ul>
+<li>بتنزّل الداتا العامة.</li>
+<li>بتخلّي الموديل يحوّل النصوص لـ vectors.</li>
+<li>بتدوّر وبتحسب العلامات.</li>
+</ul>
+<p><strong>نحنا كتبنا اللي فوقها:</strong></p>
+<table>
+<thead>
+<tr>
+<th>شو أضفنا</th>
+<th>وين</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>واجهة وحدة لكل أنواع الموديلات (Hugging Face و API)</td>
+<td><code>stores/embedding/</code></td>
+</tr>
+<tr>
+<td>الداتا الاصطناعية تبعنا كتاسك جوا MTEB</td>
+<td><code>stores/tasks/providers/LocalBEIRTaskProvider.py</code></td>
+</tr>
+<tr>
+<td>قياس السرعة والكلفة</td>
+<td><code>controllers/EfficiencyController.py</code></td>
+</tr>
+<tr>
+<td>حفظ النتائج مع كل الإعدادات</td>
+<td><code>controllers/EvaluationController.py</code></td>
+</tr>
+<tr>
+<td>الجدول النهائي والأوزان</td>
+<td><code>controllers/ReportController.py</code></td>
+</tr>
+<tr>
+<td>المقارنة مع سكورات منشورة</td>
+<td><code>controllers/ValidationController.py</code></td>
+</tr>
+<tr>
+<td>كود مستقل للمقاييس، لنتأكد إنو MTEB صح</td>
+<td><code>helpers/metrics.py</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2">2. التقسيمة: ليش هيك؟</h2>
+<pre><code>src/arbench/
+├── main.py                         ← الباب: بيقرأ الأمر وبينادي الـ controllers
+│
+├── controllers/                    ← &quot;شو منعمل&quot;: خطوات الشغل
+│   ├── BaseController.py           ← الأب: الشي المشترك بين كل الـ controllers
+│   ├── EvaluationController.py     ← بيشغّل الامتحان وبيحفظ النتائج
+│   ├── EfficiencyController.py     ← بيقيس السرعة والذاكرة
+│   ├── ReportController.py         ← بيطلع الجدول النهائي
+│   └── ValidationController.py     ← بيقارن مع السكورات المنشورة
+│
+├── stores/                         ← &quot;من وين منجيب&quot;: المصادر
+│   ├── embedding/                  ← الموديلات
+│   │   ├── EmbeddingInterface.py        ← العقد: شو لازم يعمل كل provider
+│   │   ├── EmbeddingProviderFactory.py  ← المصنع: بيختار الـ provider الصح
+│   │   └── providers/
+│   │       ├── MTEBProvider.py                  ← موديل معروف لـ MTEB
+│   │       ├── SentenceTransformersProvider.py  ← أي موديل من Hugging Face
+│   │       └── OpenAIProvider.py                ← موديل عن طريق API
+│   └── tasks/                      ← التاسكات (الامتحان)
+│       ├── TaskInterface.py
+│       ├── TaskProviderFactory.py
+│       └── providers/
+│           ├── MTEBTaskProvider.py        ← تاسك عام من MTEB
+│           └── LocalBEIRTaskProvider.py   ← الداتا تبعنا من فولدر data/
+│
+├── models/                         ← &quot;شكل الداتا&quot;: data objects
+│   ├── TaskSpec.py                 ← وصف تاسك وحدة
+│   ├── LoadedModel.py              ← موديل محمّل وجاهز
+│   └── enums/                      ← قوائم القيم الثابتة
+│       ├── LoaderEnum.py           ← mteb / sentence_transformers / openai
+│       ├── TaskSourceEnum.py       ← mteb / local
+│       └── DocumentTypeEnum.py     ← query / document
+│
+└── helpers/                        ← أدوات مساعدة
+    ├── config.py                   ← قراءة ملفات الإعدادات
+    └── metrics.py                  ← حساب المقاييس بطريقة مستقلة
+</code></pre>
+<p><strong>ليش هالتقسيمة؟</strong> كل فولدر إله سؤال واحد بيجاوب عليه:</p>
+<table>
+<thead>
+<tr>
+<th>الفولدر</th>
+<th>السؤال اللي بيجاوب عليه</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>controllers/</code></td>
+<td>شو الخطوات؟ (شغّل، قيس، اعمل جدول، قارن)</td>
+</tr>
+<tr>
+<td><code>stores/</code></td>
+<td>من وين منجيب الأشيا؟ (موديل من وين؟ تاسك من وين؟)</td>
+</tr>
+<tr>
+<td><code>models/</code></td>
+<td>شو شكل الداتا اللي بتنتقل بين الملفات؟</td>
+</tr>
+<tr>
+<td><code>helpers/</code></td>
+<td>أدوات صغيرة بيحتاجها الكل</td>
+</tr>
+</tbody>
+</table>
+<p><strong>فكرة الـ Interface والـ Factory والـ Providers</strong> (نفس اللي بـ mini-rag بـ <code>stores/llm/</code>):</p>
+<ul>
+<li><strong>Interface:</strong> "عقد". بيقول: كل provider لازم يكون عنده دالة <code>load_encoder</code>. ما فيه شغل حقيقي.</li>
+<li><strong>Providers:</strong> كل واحد بينفّذ العقد على طريقته. واحد بيحمّل من MTEB، واحد من Hugging Face،
+  وواحد من API.</li>
+<li><strong>Factory:</strong> "مصنع". بتعطيه اسم (<code>"mteb"</code> مثلاً)، وبيرجعلك الـ provider الصح.</li>
+</ul>
+<p><strong>الفايدة:</strong> باقي الكود ما بيهمه من وين إجا الموديل. كلهم بيطلعوا بنفس الشكل (<code>LoadedModel</code>). وإذا
+بدك تضيف نوع جديد (Cohere مثلاً)، بتضيف provider واحد، وسطرين بالـ factory، وسطر بالـ enum، وما
+بتلمس شي تاني.</p>
+<hr />
+<h2 id="3-arbench-run">3. شو بيصير لما تكتب <code>arbench run</code>، خطوة خطوة</h2>
+<pre><code>arbench run
+   │
+   ▼
+main.py ─── main()
+   │  1. بيقرأ الأمر:   --models, --suites, --tasks, --set
+   │  2. بيقرأ الإعدادات:   helpers/config.py → load_config(&quot;configs/benchmark.yaml&quot;)
+   │  3. بيقرأ التاسكات:   configs/tasks.yaml
+   │  4. بيختار الموديلات: configs/models.yaml
+   │
+   ├─► TaskProviderFactory().build_tasks(...)          [stores/tasks]
+   │      لكل تاسك: MTEBTaskProvider أو LocalBEIRTaskProvider
+   │      ← قائمة TaskSpec
+   │
+   ├─► EvaluationController(cfg).run_benchmark(models, specs)     [controllers]
+   │      لكل موديل → run_model():
+   │         a. EmbeddingProviderFactory().load_model(...)   ← LoadedModel   [stores/embedding]
+   │         b. mteb.evaluate(...)                           ← العلامات      (مكتبة MTEB)
+   │         c. extract_scores(...)                          ← بناخد اللي طلبناه بس
+   │         d. EfficiencyController(cfg).run(...)           ← السرعة والذاكرة
+   │         e. results/&lt;model&gt;/results.json + scores.csv     ← الحفظ
+   │
+   └─► ReportController(cfg, tasks_cfg, suites).write()            [controllers]
+          ← results/leaderboard.md + summary.csv + scores_all.csv
+</code></pre>
+<hr />
+<h2 id="4-mainpy">4. <code>main.py</code>: الباب</h2>
+<p>هاد أول ملف بيشتغل. بـ <code>pyproject.toml</code> في سطر بيربط الأمر <code>arbench</code> بالدالة <code>main</code> بهالملف:</p>
+<pre><code class="language-toml">[project.scripts]
+arbench = &quot;arbench.main:main&quot;
+</code></pre>
+<h3 id="setup_logging"><code>setup_logging()</code></h3>
+<pre><code class="language-python">logging.basicConfig(level=logging.INFO, format=&quot;%(asctime)s %(levelname)s %(message)s&quot;, datefmt=&quot;%H:%M:%S&quot;)
+for name in NOISY_LOGGERS:
+    logging.getLogger(name).setLevel(logging.WARNING)
+</code></pre>
+<ul>
+<li><strong>السطر الأول:</strong> كل رسالة بتنطبع بالشكل <code>14:05:33 INFO Loading e5-base...</code>.</li>
+<li><strong>الحلقة:</strong> المكتبات اللي بتطبع كتير (transformers، huggingface_hub...)، منخليها تطبع بس
+  التحذيرات والأخطاء.</li>
+</ul>
+<h3 id="split_namestext"><code>split_names(text)</code></h3>
+<pre><code class="language-python">return [x.strip() for x in text.split(&quot;,&quot;) if x.strip()] if text else None
+</code></pre>
+<ul>
+<li><code>--models e5-small,bge-m3</code> → <code>["e5-small", "bge-m3"]</code>.</li>
+<li>إذا ما كتبت شي → <code>None</code>، ومعناها "كلهم".</li>
+</ul>
+<h3 id="select_modelscfg-names"><code>select_models(cfg, names)</code></h3>
+<ul>
+<li>بيقرأ <code>configs/models.yaml</code>.</li>
+<li>إذا حددت أسماء بـ <code>--models</code>، بيفحص إنها موجودة. إذا غلطت بالاسم، بيوقف فوراً وبيقلك الأسماء
+  الصحيحة، بدل ما يشتغل ساعة على ولا شي.</li>
+</ul>
+<h3 id="selected_suitescfg-tasks_cfg-names"><code>selected_suites(cfg, tasks_cfg, names)</code></h3>
+<pre><code class="language-python">suites = names or cfg.get(&quot;suites&quot;) or list(tasks_cfg[&quot;suites&quot;])
+</code></pre>
+<p><code>or</code> بتاخد أول قيمة مش فاضية: اللي كتبته بـ <code>--suites</code>، وإلا اللي بـ <code>benchmark.yaml</code>، وإلا كل
+الأقسام.</p>
+<h3 id="parse_argsargv"><code>parse_args(argv)</code></h3>
+<p>بيعرّف الأوامر الأربعة: <code>run</code> و<code>report</code> و<code>validate</code> و<code>list</code>، والخيارات تبع كل واحد:</p>
+<ul>
+<li><code>--config</code>: ملف الإعدادات. الافتراضي <code>configs/benchmark.yaml</code>، وبـ <code>validate</code> بيصير
+  <code>configs/validation.yaml</code>.</li>
+<li><code>--set</code>: تغيير قيمة لمرة وحدة، مثلاً <code>--set run.batch_size=8</code>.</li>
+<li><code>--models</code> و<code>--suites</code> و<code>--tasks</code>: لتشغّل جزء بس.</li>
+</ul>
+<h3 id="mainargv"><code>main(argv)</code></h3>
+<p>بتمشي حسب الأمر:</p>
+<table>
+<thead>
+<tr>
+<th>الأمر</th>
+<th>شو بيعمل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>report</code></td>
+<td><code>ReportController(...).write()</code> بس، من النتائج المحفوظة</td>
+</tr>
+<tr>
+<td><code>list</code></td>
+<td>بيطبع الموديلات والتاسكات المختارة، وما بيشغّل شي</td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td><code>build_tasks</code> ← <code>run_benchmark</code> ← <code>ReportController.write()</code></td>
+</tr>
+<tr>
+<td><code>validate</code></td>
+<td>متل <code>run</code> بس بإعدادات الـ validation، وبعدين <code>ValidationController.compare()</code>. إذا في سكور برا الحد، بيطلع بكود خطأ <code>sys.exit(1)</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>ملاحظة:</strong> الاستيرادات التقيلة (MTEB، torch) جوا الدالة مش فوق الملف. هيك <code>arbench list</code> بيشتغل
+بثانية، بدل ما يستنى تحميل المكتبات.</p>
+<hr />
+<h2 id="5-helpers">5. <code>helpers/</code>: الإعدادات والمقاييس</h2>
+<h3 id="helpersconfigpy"><code>helpers/config.py</code></h3>
+<table>
+<thead>
+<tr>
+<th>الدالة</th>
+<th>شو بتعمل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read_yaml(path)</code></td>
+<td>بتقرأ ملف YAML. إذا فيه <code>extends: other.yaml</code>، بتبلّش من الملف التاني وبتغيّر بس اللي مكتوب. هيك <code>validation.yaml</code> بياخد كل إعدادات <code>benchmark.yaml</code> وبيغيّر كم شغلة</td>
+</tr>
+<tr>
+<td><code>deep_merge(base, override)</code></td>
+<td>بتدمج قاموسين على كل المستويات. مثال: <code>{"run": {"seed": 42, "batch_size": 32}}</code> مع <code>{"run": {"batch_size": 8}}</code> ← بتغيّر <code>batch_size</code> بس، والـ <code>seed</code> بيضل</td>
+</tr>
+<tr>
+<td><code>parse_override(text)</code></td>
+<td>بتحوّل <code>"run.batch_size=8"</code> لـ <code>{"run": {"batch_size": 8}}</code>. <code>yaml.safe_load</code> بتحوّل <code>"8"</code> لرقم، و<code>"true"</code> لـ True، و<code>"[dev,test]"</code> لقائمة</td>
+</tr>
+<tr>
+<td><code>load_config(path, overrides)</code></td>
+<td>الكل مع بعض: بتقرأ <code>.env</code> (المفاتيح)، والـ YAML، وبتطبّق <code>--set</code></td>
+</tr>
+<tr>
+<td><code>resolve_device(name)</code></td>
+<td><code>"auto"</code> ← <code>"cuda"</code> إذا في GPU، وإلا <code>"mps"</code> على ماك، وإلا <code>"cpu"</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="helpersmetricspy"><code>helpers/metrics.py</code></h3>
+<p><strong>ليش موجود إذا MTEB بيحسب كل شي؟</strong> لنتأكد إنو MTEB عم يحسب صح، ولنفهم المقاييس. التستات بتقارنه
+مع مكتبتين تانيين (ranx وpytrec_eval)، ومع أرقام MTEB نفسها.</p>
+<pre><code class="language-python">def ranked(scores):
+    return [doc for doc, _ in sorted(scores.items(), key=lambda item: (-item[1], item[0]))]
+</code></pre>
+<p>بترتب المقاطع من الأعلى علامة للأقل. <code>-item[1]</code> معناها تنازلي، و<code>item[0]</code> معناها إذا تعادلوا
+مننرتب حسب الاسم، لحتى تطلع النتيجة نفسها كل مرة.</p>
+<p><code>query_metrics(relevant, ranking, k)</code> بتحسب لسؤال واحد. مثال: المقطع الصح إجا <strong>تاني</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>المقياس</th>
+<th>الحساب</th>
+<th>النتيجة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>recall@10</td>
+<td>كم مقطع صح بأول 10 ÷ كم مقطع صح بالكل = 1 ÷ 1</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>precision@10</td>
+<td>كم مقطع صح بأول 10 ÷ 10</td>
+<td>0.1</td>
+</tr>
+<tr>
+<td>hit_rate@10</td>
+<td>في ولا مقطع صح بأول 10؟</td>
+<td>1</td>
+</tr>
+<tr>
+<td>mrr@10</td>
+<td>1 ÷ ترتيب أول مقطع صح = 1 ÷ 2</td>
+<td>0.5</td>
+</tr>
+<tr>
+<td>ndcg@10</td>
+<td>(1 ÷ log2(2+1)) ÷ (1 ÷ log2(1+1))</td>
+<td>0.63</td>
+</tr>
+</tbody>
+</table>
+<p><code>evaluate(qrels, run, ks)</code> بتعمل نفس الشي لكل الأسئلة، وبتحسب المعدل، وبتسمّي النتائج متل MTEB:
+<code>ndcg_at_10</code>، <code>recall_at_5</code>...</p>
+<hr />
+<h2 id="6-models-data-objects-enums">6. <code>models/</code>: الـ data objects والـ enums</h2>
+<h3 id="modelstaskspecpy"><code>models/TaskSpec.py</code></h3>
+<pre><code class="language-python">@dataclass
+class TaskSpec:
+    suite: str          # القسم: &quot;arabic_retrieval&quot;
+    name: str           # اسم التاسك: &quot;MIRACLRetrievalHardNegatives&quot;
+    main_metric: str    # العلامة الرئيسية: &quot;ndcg_at_10&quot;
+    task: object        # كائن التاسك تبع MTEB، اللي فعلياً بينشغّل
+    subsets: list|None  # أي لغات: [&quot;ar&quot;]
+    splits: list|None   # أي أجزاء: [&quot;dev&quot;]
+    source: str         # &quot;mteb&quot; أو &quot;local&quot;
+    notes: dict         # معلومات إضافية: description, review_csv, selected_with...
+</code></pre>
+<p><code>@dataclass</code> بتولّد <code>__init__</code> لحالها. هو بس "صندوق" بيحمل معلومات تاسك وحدة من <code>tasks.yaml</code>.</p>
+<h3 id="modelsloadedmodelpy"><code>models/LoadedModel.py</code></h3>
+<pre><code class="language-python">@dataclass
+class LoadedModel:
+    spec: dict        # سطر الموديل من models.yaml
+    mteb_model: Any   # الكائن اللي MTEB بيقيّمه
+    info: dict        # كل الإعدادات اللي بتنحفظ مع النتائج
+</code></pre>
+<ul>
+<li><strong><code>encode(texts, kind, batch_size)</code>:</strong> بتحوّل نصوص عادية لـ vectors. منستعملها بقياس السرعة
+  بس، لأنه بالتقييم MTEB بينادي الموديل لحاله.</li>
+<li><code>kind</code> بيكون <code>"query"</code> أو <code>"document"</code>، لأنه في موديلات بتحط بادئة مختلفة لكل نوع (e5 مثلاً:
+    <code>query:</code> و<code>passage:</code>).</li>
+<li>بتمرق النصوص من نفس الـ dataloader تبع MTEB، لحتى ينطبق نفس الـ prompt متل بالتقييم بالزبط.</li>
+<li><strong><code>efficiency_task_metadata()</code>:</strong> وصف تاسك وهمية من نوع Retrieval. منحتاجها لأنه الموديل بيسأل
+  "أي نوع تاسك هي؟" ليختار الـ prompt المناسب.</li>
+<li><strong><code>slug(name)</code>:</strong> بيحوّل اسم الموديل لاسم فولدر آمن: <code>intfloat/e5</code> ← <code>intfloat__e5</code>.</li>
+</ul>
+<h3 id="modelsenums"><code>models/enums/</code></h3>
+<p>القيم الثابتة بمكان واحد، بدل ما نكتب <code>"mteb"</code> كنص بعشرين محل ونغلط بحرف:</p>
+<pre><code class="language-python">class LoaderEnum(Enum):
+    MTEB = &quot;mteb&quot;
+    SENTENCE_TRANSFORMERS = &quot;sentence_transformers&quot;
+    OPENAI = &quot;openai&quot;
+</code></pre>
+<hr />
+<h2 id="7-storesembedding">7. <code>stores/embedding/</code>: من وين منجيب الموديل</h2>
+<h3 id="embeddinginterfacepy"><code>EmbeddingInterface.py</code>: العقد</h3>
+<pre><code class="language-python">class EmbeddingInterface(ABC):
+    @abstractmethod
+    def load_encoder(self, spec, run_cfg, device): ...
+</code></pre>
+<p><code>ABC</code> و<code>@abstractmethod</code> معناهم: أي class بيورث من هاد لازم يكتب <code>load_encoder</code>، وإلا Python
+بيرفض ينشئه.</p>
+<h3 id="providers"><code>providers/</code>: التلاتة</h3>
+<table>
+<thead>
+<tr>
+<th>الملف</th>
+<th>متى منستعمله</th>
+<th>شو بيعمل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MTEBProvider.py</code></td>
+<td>موديل MTEB بيعرفه (e5، bge...)</td>
+<td><code>mteb.get_model(name, revision)</code>، وبياخد الـ prompts والإعدادات اللي MTEB مسجلها، نفس الـ leaderboard العالمي</td>
+</tr>
+<tr>
+<td><code>SentenceTransformersProvider.py</code></td>
+<td>أي موديل من Hugging Face</td>
+<td><code>SentenceTransformerEncoderWrapper(...)</code> مع الـ prompts اللي كتبتها بـ <code>models.yaml</code></td>
+</tr>
+<tr>
+<td><code>OpenAIProvider.py</code></td>
+<td>موديل API</td>
+<td><code>OpenAIEncoder</code>: بيبعت النصوص دفعات، مع حد للطلبات بالدقيقة، وبيعمل normalize للـ vectors</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>OpenAIEncoder</code> من جوا:</strong></p>
+<ul>
+<li><strong><code>_wait()</code>:</strong> إذا الحد 60 طلب بالدقيقة، بيستنى ثانية بين كل طلبين. نفس فكرة الـ RateLimiter
+  بالتاسك الثاني.</li>
+<li><strong><code>embed(texts)</code>:</strong> بيقسم النصوص دفعات من 64، وبيبعت كل دفعة. <code>sorted(... d.index)</code> لأنه الـ API
+  ممكن يرجّع النتائج بترتيب مختلف. وبالآخر بيقسم كل vector على طوله، ليصير طوله 1.</li>
+<li><strong><code>encode(...)</code>:</strong> هي اللي MTEB بيناديها. بتحط البادئة (prompt) حسب نوع النص، وبتنادي <code>embed</code>.</li>
+</ul>
+<h3 id="embeddingproviderfactorypy"><code>EmbeddingProviderFactory.py</code>: المصنع</h3>
+<pre><code class="language-python">def create(self, loader):
+    if loader == LoaderEnum.MTEB.value: return MTEBProvider()
+    if loader == LoaderEnum.SENTENCE_TRANSFORMERS.value: return SentenceTransformersProvider()
+    if loader == LoaderEnum.OPENAI.value: return OpenAIProvider()
+    raise ValueError(...)
+</code></pre>
+<p><code>load_model(spec, run_cfg, device)</code> أهم دالة هون، وبتعمل نفس الشي لكل موديل:</p>
+<ol>
+<li><code>self.create(loader).load_encoder(...)</code>: بتجيب الموديل من الـ provider الصح.</li>
+<li><code>apply_max_length(st_model, cap)</code>: إذا الموديل بيقبل 8192 توكن والحد عنا 512، بتنزّله لـ 512.
+   هيك كل الموديلات بتشوف نفس طول النص، وهاد من شروط العدل.</li>
+<li>بتعبّي <code>info</code>: الاسم، والـ revision، والـ prompts، والطول، والـ dimension، وnormalize أو لأ،
+   ودالة التشابه، وعلى شو تدرّب، والحجم، وعدد الـ parameters.</li>
+<li>بترجّع <code>LoadedModel</code>.</li>
+</ol>
+<p>الدوال الصغيرة:</p>
+<table>
+<thead>
+<tr>
+<th>الدالة</th>
+<th>شو بتعمل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sentence_transformer(mteb_model)</code></td>
+<td>بتطلّع الموديل الحقيقي من جوا غلاف MTEB، إذا موجود</td>
+</tr>
+<tr>
+<td><code>size_info(st_model)</code></td>
+<td>بتجمع عدد الـ parameters وحجمها بالـ MB</td>
+</tr>
+<tr>
+<td><code>normalizes(st_model)</code></td>
+<td>بتشوف إذا آخر طبقة بالموديل هي <code>Normalize</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="8-storestasks">8. <code>stores/tasks/</code>: من وين منجيب الامتحان</h2>
+<h3 id="taskinterfacepy"><code>TaskInterface.py</code></h3>
+<p>نفس الفكرة: كل provider لازم يكون عنده <code>create(name, entry, subsets, splits)</code>، وبيرجّع تاسك MTEB.</p>
+<h3 id="providersmtebtaskproviderpy"><code>providers/MTEBTaskProvider.py</code></h3>
+<pre><code class="language-python">return mteb.get_task(name, hf_subsets=subsets, eval_splits=splits)
+</code></pre>
+<p>سطر واحد. MTEB بيعرف التاسك وبينزّل الداتا تبعها من Hugging Face، على نفس النسخة دايماً.</p>
+<h3 id="providerslocalbeirtaskproviderpy"><code>providers/LocalBEIRTaskProvider.py</code></h3>
+<p>هون منحوّل الداتا الاصطناعية تبعنا (فولدر <code>data/</code>) لتاسك بيفهمه MTEB.</p>
+<table>
+<thead>
+<tr>
+<th>الدالة</th>
+<th>شو بتعمل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read_beir(folder, split, keep_queries)</code></td>
+<td>بتقرأ <code>corpus.jsonl</code> (المقاطع) و<code>queries.jsonl</code> (الأسئلة) و<code>qrels/&lt;split&gt;.tsv</code> (مين المقطع الصح لكل سؤال). إذا <code>keep_queries</code> موجودة، بتاخد بس هالأسئلة</td>
+</tr>
+<tr>
+<td><code>reviewed_query_ids(review_csv)</code></td>
+<td>بتقرأ ملف المراجعة البشرية، وبترجّع الأسئلة اللي أخدت 1 بالمعايير الثلاثة</td>
+</tr>
+<tr>
+<td><code>folder_hash(folder)</code></td>
+<td>بصمة لمحتوى الفولدر. إذا تغيّر ملف، بتتغير البصمة، فـ MTEB بيعرف إنو لازم يعيد التقييم وما يستعمل نتيجة قديمة</td>
+</tr>
+<tr>
+<td><code>make_local_retrieval_task(...)</code></td>
+<td>بتبني تاسك MTEB "على الطاير"</td>
+</tr>
+</tbody>
+</table>
+<p><strong>كيف <code>make_local_retrieval_task</code> بتبني التاسك:</strong></p>
+<ol>
+<li><strong><code>TaskMetadata(...)</code>:</strong> وصف التاسك: الاسم، ونوعها Retrieval، ولغتها <code>ara-Arab</code>، والعلامة
+   الرئيسية <code>ndcg_at_10</code>، والـ revision (البصمة).</li>
+<li><strong><code>load_data(self)</code>:</strong> الدالة اللي MTEB بيناديها ليجيب الداتا. لكل split بتقرأ الفولدر
+   وبتعبّي <code>self.dataset</code> بالشكل اللي MTEB بيستناه: <code>corpus</code> و<code>queries</code> و<code>relevant_docs</code>.</li>
+<li><strong><code>type(name, (AbsTaskRetrieval,), {...})</code>:</strong> هون منعمل class جديد وقت التشغيل. كأنك كاتب:</li>
+</ol>
+<p><code>python
+   class SyntheticWikiArRetrieval(AbsTaskRetrieval):
+       metadata = ...
+       def load_data(self): ...</code></p>
+<p>بس بدل ما نكتبه بإيدنا لكل فولدر، منولّده من الـ config.</p>
+<h3 id="taskproviderfactorypy"><code>TaskProviderFactory.py</code></h3>
+<p><strong><code>create(entry)</code>:</strong> إذا السطر فيه <code>local_beir:</code> ← <code>LocalBEIRTaskProvider</code>، وإلا ← <code>MTEBTaskProvider</code>.</p>
+<p><strong><code>build_tasks(tasks_cfg, suites, only)</code></strong> بتمشي على 4 خطوات:</p>
+<ol>
+<li><strong>بتجمع التاسكات</strong> من الأقسام المختارة، وإذا كاتب <code>--tasks</code> بتاخد بس هدول.</li>
+<li><strong>بتحل مشكلة التاسك المكررة:</strong> <code>MLQARetrieval</code> موجودة بقسم العربي (<code>ara-ara</code>) وبقسم
+   الإنجليزي (<code>eng-eng</code>). بدل ما نشغّلها مرتين، منشغّلها <strong>مرة وحدة</strong> على الاتنين (<code>_union</code>)، وكل
+   قسم بياخد لغته بس وقت قراءة النتائج.</li>
+<li><strong>بتنشئ كائن التاسك</strong> لكل اسم، مرة وحدة.</li>
+<li><strong>بترجّع <code>TaskSpec</code></strong> لكل (قسم، تاسك).</li>
+</ol>
+<p><strong><code>unique_tasks(specs)</code>:</strong> بتشيل التكرار من القائمة قبل ما نعطيها لـ MTEB. <code>id(spec.task)</code> هو رقم
+الكائن بالذاكرة، فإذا نفس الكائن موجود مرتين منحطه مرة.</p>
+<hr />
+<h2 id="9-controllers">9. <code>controllers/</code>: خطوات الشغل</h2>
+<h3 id="basecontrollerpy"><code>BaseController.py</code>: الأب</h3>
+<pre><code class="language-python">class BaseController:
+    def __init__(self, cfg):
+        self.cfg = cfg                                        # الإعدادات
+        self.output_dir = Path(cfg.get(&quot;output_dir&quot;, &quot;results&quot;))  # وين منحفظ
+        self.log = logging.getLogger(f&quot;arbench.{type(self).__name__}&quot;)  # الرسائل باسم الـ controller
+</code></pre>
+<p><code>set_seed(seed)</code> بتثبّت العشوائية بـ Python وNumPy وPyTorch، لحتى إذا شغلت نفس الشي مرتين تطلع
+نفس النتيجة.</p>
+<p>كل الـ controllers بيورثوا منه (<code>class EvaluationController(BaseController)</code>)، فبيصير عندهم
+<code>self.cfg</code> و<code>self.output_dir</code> و<code>self.log</code> بدون ما نكررهم.</p>
+<h3 id="evaluationcontrollerpy"><code>EvaluationController.py</code>: قلب البنشمارك</h3>
+<p><strong><code>__init__(cfg, load_model=None)</code>:</strong> الـ <code>load_model</code> بتكون عادةً تبع الـ factory. بالتستات منعطيه
+موديل وهمي بدالها، لحتى التستات تشتغل بدون إنترنت وبدون GPU.</p>
+<p><strong><code>run_benchmark(models, specs)</code>:</strong></p>
+<ol>
+<li>بيحفظ <code>config_used.yaml</code>: شو كانت الإعدادات بهالتشغيلة بالزبط.</li>
+<li>لكل موديل بينادي <code>run_model</code>، وإذا موديل وقع، بيسجّل الخطأ وبيكمل بالتاني (<code>try/except</code>).</li>
+</ol>
+<p><strong><code>run_model(spec, specs)</code>:</strong> الخطوات بالترتيب:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>الكود</th>
+<th>شو بيعمل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>resolve_device</code>, <code>set_seed</code></td>
+<td>بيختار الجهاز وبيثبّت العشوائية</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>self.load_model(...)</code></td>
+<td>بيحمّل الموديل ← <code>LoadedModel</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>mteb.evaluate(...)</code></td>
+<td><strong>التقييم كله.</strong> بيعطي MTEB الموديل والتاسكات والـ batch size ومكان الـ cache</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>extract_scores(...)</code></td>
+<td>بياخد من نتيجة MTEB بس اللغات والأجزاء اللي طلبناها</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>EfficiencyController(...).run(...)</code></td>
+<td>السرعة والذاكرة</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>record = {...}</code></td>
+<td>بيجمع كل شي بقاموس واحد</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>results.json</code> و<code>scores.csv</code></td>
+<td>الحفظ</td>
+</tr>
+</tbody>
+</table>
+<p><strong>شو يعني <code>cache</code> و<code>overwrite_strategy="only-missing"</code>؟</strong></p>
+<ul>
+<li>MTEB بيحفظ نتيجة كل تاسك خلصت بـ <code>results/mteb_cache</code>.</li>
+<li>إذا وقف التشغيل بالنص وأعدته، بيكمّل من وين وقف وما بيعيد اللي خلص.</li>
+</ul>
+<p><strong><code>extract_scores(model_result, specs)</code>:</strong></p>
+<ul>
+<li>لكل نتيجة من MTEB، ولكل split ولغة: إذا مش من اللي طلبناهم بيتجاهلها (<code>continue</code>).</li>
+<li>بياخد بس المقاييس اللي بـ <code>KEEP_METRICS</code>.</li>
+<li>إذا العلامة الرئيسية مش موجودة، بيسجّلها كخطأ.</li>
+<li>بالآخر بيفحص: في تاسك ما رجعلها ولا نتيجة؟ بيسجّلها كخطأ كمان، لحتى ما تضيع بصمت.</li>
+</ul>
+<p><strong><code>overlap_flags(info, specs)</code>:</strong> بتعلّم على التاسكات اللي علامة الموديل فيها مش عادلة:</p>
+<ul>
+<li>إذا الموديل تدرّب على داتا التاسك (من معلومات MTEB، أو من <code>training_overlap</code> بـ
+  <code>models.yaml</code>).</li>
+<li>أو إذا الموديل نفسه انستعمل ليبني التاسك (<code>selected_with</code>). هيك حالة e5-base مع داتانا
+  الاصطناعية، لأنه هو اللي فلتر الأسئلة.</li>
+</ul>
+<p><strong><code>environment(device)</code>:</strong> كل شي عن الجهاز والمكتبات: اسم الـ GPU، ونسخة CUDA وPython وtorch
+وMTEB، ورقم الـ commit تبع الكود. هيك بعد سنة بتعرف كيف طلعت هالنتيجة بالزبط.</p>
+<p><strong><code>config_hash(cfg)</code>:</strong> بصمة قصيرة للإعدادات. إذا نتيجتين إلهم نفس البصمة، فانشغلوا بنفس الإعدادات.</p>
+<h3 id="efficiencycontrollerpy"><code>EfficiencyController.py</code>: السرعة والكلفة</h3>
+<p><strong><code>run(model, batch_size)</code>:</strong> بياخد عينة نصوص من الداتا الاصطناعية (<code>sample_texts</code>)، وبيقيس
+(<code>measure</code>).</p>
+<p><strong><code>measure(encode, queries, documents, batch_size, warmup)</code>:</strong></p>
+<ol>
+<li><strong>Warm-up:</strong> بيشغّل الموديل كم مرة بالأول بدون ما يحسب. أول تشغيل دايماً أبطأ، لأنه في تحميل
+   وتجهيز.</li>
+<li><strong>الأسئلة واحد واحد:</strong> متل البحث الحقيقي، وبيحسب الوقت لكل سؤال.</li>
+<li><strong>المقاطع دفعات:</strong> متل بناء الـ index، وبيحسب الوقت لكل دفعة.</li>
+<li>بيرجّع:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>الحقل</th>
+<th>شو هو</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query_latency_ms_p50</code></td>
+<td>الوقت "العادي" لسؤال واحد (نص الأسئلة أسرع منه)</td>
+</tr>
+<tr>
+<td><code>query_latency_ms_p95</code></td>
+<td>الوقت لما يكون بطيء (95% من الأسئلة أسرع منه)</td>
+</tr>
+<tr>
+<td><code>doc_batch_latency_ms_p50</code> / <code>p95</code></td>
+<td>نفس الشي لكل دفعة مقاطع</td>
+</tr>
+<tr>
+<td><code>throughput_docs_per_s</code></td>
+<td>كم مقطع بالثانية</td>
+</tr>
+<tr>
+<td><code>peak_gpu_memory_mb</code></td>
+<td>أعلى استهلاك ذاكرة GPU</td>
+</tr>
+<tr>
+<td><code>index_mb_per_1m_docs</code></td>
+<td>dimension × 4 bytes × مليون: قديش بياخد index لمليون مقطع</td>
+</tr>
+</tbody>
+</table>
+<p><strong>ليش <code>_sync()</code>؟</strong> أوامر الـ GPU بترجع فوراً قبل ما يخلص الشغل فعلياً. <code>torch.cuda.synchronize()</code>
+بتستنى الـ GPU يخلص، لحتى الوقت اللي منقيسه يكون حقيقي.</p>
+<h3 id="reportcontrollerpy"><code>ReportController.py</code>: الجدول</h3>
+<p><strong><code>write()</code>:</strong> بيقرأ كل <code>results/*/results.json</code>، وبيبني الجدول، وبيكتب 3 ملفات:</p>
+<ul>
+<li><code>leaderboard.md</code>: الجدول للقراءة.</li>
+<li><code>summary.csv</code>: سطر لكل موديل.</li>
+<li><code>scores_all.csv</code>: كل الأرقام.</li>
+</ul>
+<p><strong>الحسابات:</strong></p>
+<table>
+<thead>
+<tr>
+<th>الدالة</th>
+<th>الحساب</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>task_scores(record)</code></td>
+<td>علامة كل تاسك = معدل العلامة الرئيسية على لغاتها وأجزائها</td>
+</tr>
+<tr>
+<td><code>suite_scores(record)</code></td>
+<td>علامة كل قسم = معدل علامات تاسكاته</td>
+</tr>
+<tr>
+<td><code>final_score(record)</code></td>
+<td>Σ (وزن القسم × علامته) ÷ Σ الأوزان. إذا ناقصة تاسك بقسم إله وزن ← <code>None</code>، وبيبين بالجدول "incomplete"</td>
+</tr>
+<tr>
+<td><code>borda(records)</code></td>
+<td>بكل تاسك، كل موديل بياخد نقطة عن كل موديل غلبه. طريقة ترتيب ما بتتأثر بإنو المقاييس مختلفة</td>
+</tr>
+<tr>
+<td><code>competition_ranks(keys)</code></td>
+<td>ترتيب متل الرياضة: إذا تعادل اتنين بياخدوا 1 و1، والتالت بياخد 3</td>
+</tr>
+<tr>
+<td><code>retrieval_detail(record, suite)</code></td>
+<td>معدل كل مقياس استرجاع (R@1، MRR@10...) على تاسكات القسم</td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>build(records)</code>:</strong> بيبني الـ Markdown: الجدول الرئيسي، وجدول لكل تاسك، وجدول تفاصيل الاسترجاع،
+وجدول السرعة، والأخطاء إذا في.</p>
+<h3 id="validationcontrollerpy"><code>ValidationController.py</code>: المقارنة</h3>
+<ul>
+<li><strong><code>compare(records)</code>:</strong> لكل سكور منشور (من <code>validation.yaml</code>)، بيلاقي السكور تبعنا لنفس الموديل
+  والتاسك واللغة والجزء، وبيحسب الفرق. <code>ok = abs(diff) &lt;= tolerance</code>، يعني الفرق أقل من نقطة.</li>
+<li><strong><code>to_markdown(...)</code> و<code>write(...)</code>:</strong> بيكتب <code>validation.md</code> كجدول، مع معلومات الجهاز.</li>
+</ul>
+<hr />
+<h2 id="10-configs">10. <code>configs/</code>: ملفات الإعدادات</h2>
+<table>
+<thead>
+<tr>
+<th>الملف</th>
+<th>شو فيه</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>benchmark.yaml</code></td>
+<td>وين منحفظ، وأي أقسام منشغّل، وإعدادات التشغيل الثابتة (device، seed، batch_size، max_seq_length)، وإعدادات قياس السرعة</td>
+</tr>
+<tr>
+<td><code>tasks.yaml</code></td>
+<td>الأقسام: وزن كل قسم، وعلامته الرئيسية، وتاسكاته، ولكل تاسك لغاته وأجزاؤه</td>
+</tr>
+<tr>
+<td><code>models.yaml</code></td>
+<td>الموديلات: الاسم، والـ loader، والـ revision، والـ prompts، والـ batch size</td>
+</tr>
+<tr>
+<td><code>validation.yaml</code></td>
+<td>بياخد من <code>benchmark.yaml</code> (<code>extends</code>) وبيغيّر: الموديلات، والتاسكات، والسكورات المنشورة، والحد المسموح</td>
+</tr>
+</tbody>
+</table>
+<p><strong>مثال سطر موديل:</strong></p>
+<pre><code class="language-yaml">- name: bge-m3                     # الاسم القصير (--models bge-m3)
+  model: BAAI/bge-m3               # اسمه على Hugging Face
+  loader: sentence_transformers    # ← EmbeddingProviderFactory بيختار SentenceTransformersProvider
+  prompts: {}                      # بدون بادئات
+  batch_size: 16                   # أصغر، لأنه موديل كبير
+</code></pre>
+<hr />
+<h2 id="11-tests">11. <code>tests/</code>: كيف منتأكد إنو الكود صح</h2>
+<table>
+<thead>
+<tr>
+<th>الملف</th>
+<th>شو بيفحص</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fakes.py</code></td>
+<td>موديل وهمي (<code>HashEncoder</code>): بيحوّل الكلمات لأرقام بالـ hash. النصوص اللي فيها نفس الكلمات بيطلعلها vectors قريبة. ما بيحتاج تنزيل ولا GPU</td>
+</tr>
+<tr>
+<td><code>test_metrics.py</code></td>
+<td><code>helpers/metrics.py</code> بيطلّع نفس أرقام ranx وpytrec_eval، على داتا عشوائية</td>
+</tr>
+<tr>
+<td><code>test_pipeline.py</code></td>
+<td><strong>تشغيلة كاملة</strong> بالموديل الوهمي على الداتا الاصطناعية: الملفات انكتبت، والـ JSON مطابق للـ schema، وكل تاسك وجزء إلها علامة، و<strong>أرقام MTEB = أرقامنا المستقلة</strong></td>
+</tr>
+<tr>
+<td><code>test_report.py</code></td>
+<td>العلامة النهائية، والـ Borda، والتعادل، والـ incomplete، والـ validation، والتعليم على الموديل اللي بنى التاسك</td>
+</tr>
+<tr>
+<td><code>test_tasks.py</code></td>
+<td>قراءة الداتا الاصطناعية، والمراجعة البشرية، والبصمة، وتحميل التاسك المحلية، ومنع التكرار</td>
+</tr>
+</tbody>
+</table>
+<p><strong>لتشغيلهم:</strong> <code>pytest -q</code>. لازم يطلع <code>27 passed</code>.</p>
+<hr />
+<h2 id="12-results">12. شو بيطلع بالآخر (results/)</h2>
+<pre><code>results/
+  leaderboard.md         ← الجدول للقراءة
+  summary.csv            ← سطر لكل موديل
+  scores_all.csv         ← كل رقم، لكل موديل وتاسك ولغة وجزء ومقياس
+  config_used.yaml       ← إعدادات آخر تشغيلة
+  e5-base/
+    results.json         ← كل شي عن هالموديل (شكله بـ schemas/results.schema.json)
+    scores.csv           ← نفس العلامات كجدول
+  mteb_cache/            ← النتائج الخام تبع MTEB (لتكمّل إذا وقف)
+</code></pre>
+<p><strong><code>results.json</code> من جوا:</strong></p>
+<pre><code class="language-json">{
+  &quot;schema_version&quot;: &quot;1.0&quot;,
+  &quot;model&quot;: { &quot;name&quot;: &quot;e5-base&quot;, &quot;revision&quot;: &quot;d13f1b2...&quot;, &quot;prompts&quot;: {...}, &quot;max_seq_length&quot;: 512, ... },
+  &quot;run&quot;:   { &quot;seed&quot;: 42, &quot;batch_size&quot;: 32, &quot;environment&quot;: { &quot;gpu&quot;: &quot;...&quot;, &quot;mteb&quot;: &quot;2.28.9&quot;, ... } },
+  &quot;not_zero_shot_on&quot;: [&quot;SyntheticWikiArRetrieval (used to build it)&quot;],
+  &quot;tasks&quot;: [ { &quot;suite&quot;: &quot;arabic_retrieval&quot;, &quot;task&quot;: &quot;...&quot;, &quot;main_score&quot;: 0.61, &quot;metrics&quot;: {...} }, ... ],
+  &quot;errors&quot;: [],
+  &quot;efficiency&quot;: { &quot;query_latency_ms_p50&quot;: 8.1, &quot;throughput_docs_per_s&quot;: 950.2, ... }
+}
+</code></pre>
+<hr />
+<h2 id="13">13. أسئلة بتتكرر</h2>
+<p><strong>بدي ضيف موديل؟</strong>
+سطر جديد بـ <code>configs/models.yaml</code>. ما بتلمس الكود.</p>
+<p><strong>بدي ضيف نوع موديل جديد (Cohere مثلاً)؟</strong></p>
+<ol>
+<li>ملف <code>stores/embedding/providers/CohereProvider.py</code> فيه class بيورث <code>EmbeddingInterface</code> وبيكتب
+   <code>load_encoder</code>.</li>
+<li>سطر بـ <code>models/enums/LoaderEnum.py</code>: <code>COHERE = "cohere"</code>.</li>
+<li>سطرين بـ <code>EmbeddingProviderFactory.create</code>.</li>
+</ol>
+<p><strong>بدي ضيف داتا جديدة؟</strong></p>
+<ul>
+<li>تاسك من MTEB: سطر بـ <code>configs/tasks.yaml</code>.</li>
+<li>داتا تبعنا: فولدر بـ <code>data/</code> بصيغة BEIR، وسطر بـ <code>tasks.yaml</code> فيه <code>local_beir:</code>.</li>
+</ul>
+<p><strong>وين بتنحسب العلامة النهائية؟</strong>
+<code>ReportController.final_score</code>.</p>
+<p><strong>وين بيتحدد الطول الأقصى للنص؟</strong>
+<code>run.max_seq_length</code> بـ <code>benchmark.yaml</code>، وبيتطبّق بـ <code>EmbeddingProviderFactory.apply_max_length</code>.</p>
+<p><strong>ليش في <code>if loader == ...</code> بالـ factory بدل ما ننادي الـ provider مباشرة؟</strong>
+لحتى باقي الكود ما يعرف شي عن أنواع الموديلات. <code>EvaluationController</code> بس بيقول "حمّلّي هالموديل"،
+وما بيهمه من وين إجا.</p>
+</main></body>
+</html>
