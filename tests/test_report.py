@@ -86,3 +86,16 @@ def test_model_used_to_build_a_task_is_flagged():
              TaskSpec("s", "MIRACLRetrieval", "ndcg_at_10", None)]
     assert overlap_flags({"model": "org/filter-model"}, specs) == ["Synth (used to build it)"]
     assert overlap_flags({"model": "other", "training_datasets": ["MIRACLRetrieval"]}, specs) == ["MIRACLRetrieval"]
+
+
+def test_task_in_two_suites_keeps_both_scores():
+    cfg = {"suites": {
+        "arabic": {"weight": 0.5, "main_metric": "ndcg_at_10", "tasks": [{"name": "MLQA"}]},
+        "english": {"weight": 0.5, "main_metric": "ndcg_at_10", "tasks": [{"name": "MLQA"}]},
+    }}
+    rec = record("m", [row("arabic", "MLQA", 0.72, subset="ara-ara"), row("english", "MLQA", 0.86, subset="eng-eng")])
+    markdown, summary = ReportController({"output_dir": "unused"}, cfg, ["arabic", "english"]).build([rec])
+    assert summary[0]["task:arabic/MLQA"] == pytest.approx(0.72)
+    assert summary[0]["task:english/MLQA"] == pytest.approx(0.86)
+    assert "| MLQA, arabic (ndcg_at_10) | MLQA, english (ndcg_at_10) |" in markdown
+    assert "72.00" in markdown and "86.00" in markdown

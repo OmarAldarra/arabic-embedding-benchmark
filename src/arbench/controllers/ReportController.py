@@ -146,7 +146,8 @@ class ReportController(BaseController):
             summary.append({
                 "model": name, "final_score": self.final_score(record), "borda_points": points.get(name, 0),
                 **{f"suite:{s}": v for s, v in self.suite_scores(record).items()},
-                **{f"task:{t}": v for (_, t), v in self.task_scores(record).items()},
+                # suite in the key: a task can be in two suites (MLQARetrieval, Arabic and English)
+                **{f"task:{s}/{t}": v for (s, t), v in self.task_scores(record).items()},
                 **{f"eff:{k}": v for k, v in (record.get("efficiency") or {}).items()},
                 "not_zero_shot_on": ";".join(record.get("not_zero_shot_on") or []),
                 "errors": len(record.get("errors") or []),
@@ -175,8 +176,9 @@ class ReportController(BaseController):
         task_names = [(s, t["name"], t.get("main_metric", self.tasks_cfg["suites"][s]["main_metric"]))
                       for s in self.suites for t in self.tasks_cfg["suites"][s]["tasks"]]
         lines += ["", "## Scores per task (main metric)", ""]
-        lines += table(["Model"] + [f"{t} ({m})" for _, t, m in task_names],
-                       [[r["model"]] + [pct(r.get(f"task:{t}")) for _, t, _ in task_names] for r in summary])
+        repeated = {t for _, t, _ in task_names if sum(t == other for _, other, _ in task_names) > 1}
+        lines += table(["Model"] + [f"{t}, {s} ({m})" if t in repeated else f"{t} ({m})" for s, t, m in task_names],
+                       [[r["model"]] + [pct(r.get(f"task:{s}/{t}")) for s, t, _ in task_names] for r in summary])
 
         by_name = {r["model"]["name"]: r for r in records}
         for suite in self.retrieval_suites(records):

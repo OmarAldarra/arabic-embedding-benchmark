@@ -335,6 +335,19 @@ Other rules:
   - Large models (~560M parameters) need about two to three times as long.
 - CPU runs are fine for the validation step and the synthetic suite, but too slow for the full
   benchmark.
+- **Light CPU profile** (`configs/benchmark_cpu.yaml`, `configs/tasks_cpu.yaml`), for when no GPU
+  is available.
+  - Large tasks are cut to a fixed subsample: `max_queries` queries chosen with a fixed seed,
+    every passage judged for them, and random other passages of the task up to `max_corpus`.
+    Reranking tasks keep the candidate list of each chosen query. MIRACLReranking is left out
+    (287k passages; reranking is optional in the task description). The synthetic set, XPQA
+    and STS are kept whole.
+  - About 5.4 million characters to encode per model, against about 270 million for the full
+    benchmark.
+  - Every model sees exactly the same subsample, so the ranking of the models is fair. Smaller
+    corpora have fewer distractors, so scores are higher than on the full tasks: they are not
+    comparable with the full benchmark, the public leaderboard or the validation step.
+  - Code: `src/arbench/stores/tasks/subsample.py`.
 
 ## 9. Validation against published scores
 

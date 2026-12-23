@@ -1,6 +1,7 @@
 from arbench.models import TaskSpec
 from arbench.models.enums import TaskSourceEnum
 from arbench.stores.tasks.providers import LocalBEIRTaskProvider, MTEBTaskProvider
+from arbench.stores.tasks.subsample import apply_subsample
 
 
 class TaskProviderFactory:
@@ -49,13 +50,18 @@ class TaskProviderFactory:
 
         tasks = {name: self.create(entry).create(name, entry, subsets, splits)
                  for name, (subsets, splits, entry) in wanted.items()}
+        for name, (_, _, entry) in wanted.items():
+            if entry.get("max_queries") or entry.get("max_corpus"):  # smaller fixed version (tasks_cpu.yaml)
+                apply_subsample(tasks[name], entry.get("max_queries"), entry.get("max_corpus"),
+                                entry.get("subsample_seed", 42))
 
         return [
             TaskSpec(
                 suite=suite_name, name=entry["name"], main_metric=entry.get("main_metric", suite["main_metric"]),
                 task=tasks[entry["name"]], subsets=entry.get("subsets"), splits=entry.get("splits"),
                 source=self.source(entry),
-                notes={k: v for k, v in entry.items() if k in ("description", "review_csv", "local_beir", "selected_with")},
+                notes={k: v for k, v in entry.items() if k in ("description", "review_csv", "local_beir", "selected_with",
+                                                         "max_queries", "max_corpus")},
             )
             for suite_name, suite, entry in entries
         ]

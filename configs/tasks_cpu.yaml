@@ -1,0 +1,87 @@
+# The tasks of configs/tasks.yaml, smaller, for configs/benchmark_cpu.yaml.
+#
+# max_queries: queries chosen at random (fixed seed: the same for every model and every run)
+# max_corpus:  passages kept: every passage judged for the chosen queries, then random other
+#              passages of the task up to this number (the distractors). Reranking tasks keep
+#              the candidate list of each chosen query instead.
+# Removed: MIRACLReranking (287,000 passages; reranking is optional in the task description).
+# Kept whole: the synthetic set (our own data), XPQA and STS (small).
+#
+# Size per model, in characters to encode: about 5.4 million (the full benchmark: about 270
+# million). Budget behind it: about 17 hours for the 10 shortlisted models on an i7-13620H laptop.
+suites:
+  arabic_retrieval:
+    weight: 0.45
+    main_metric: ndcg_at_10
+    tasks:
+      - name: MIRACLRetrievalHardNegatives   # full: 1,000 queries, 192,103 passages
+        subsets: [ar]
+        splits: [dev]
+        max_queries: 150         # about 9 judged passages per query (relevant and not relevant)
+        max_corpus: 1800
+      - name: MLQARetrieval                  # full: 5,333 queries, 4,646 passages
+        subsets: [ara-ara]
+        splits: [test]
+        max_queries: 400
+        max_corpus: 800
+      - name: XPQARetrieval                  # full: 750 queries, 1,495 short passages
+        subsets: [ara-ara]
+        splits: [test]
+      - name: SadeemQuestionRetrieval.v2     # full: 2,089 queries, 18,174 passages
+        splits: [test]
+        max_queries: 300
+        max_corpus: 1200
+      - name: WebFAQRetrieval                # full: 10,000 queries, 142,664 passages
+        subsets: [ara]
+        splits: [test]
+        max_queries: 500
+        max_corpus: 2500
+
+  synthetic:
+    weight: 0.20
+    main_metric: ndcg_at_10
+    tasks:
+      - name: SyntheticWikiArRetrieval
+        local_beir: data/synthetic_wikipedia_ar
+        splits: [dev, test]
+        selected_with: intfloat/multilingual-e5-base
+        description: "LLM-generated Arabic queries (factual, keyword, paraphrase) for Arabic Wikipedia passages, filtered by round-trip, deduplication and an LLM judge."
+      - name: SyntheticWikiArReviewedRetrieval
+        local_beir: data/synthetic_wikipedia_ar
+        review_csv: data/synthetic_wikipedia_ar/human_review_eval_60.csv
+        splits: [dev, test]
+        selected_with: intfloat/multilingual-e5-base
+        description: "The queries of the synthetic set that passed every criterion of a human review (60 reviewed dev and test queries)."
+
+  arabic_reranking:
+    weight: 0.15
+    main_metric: ndcg_at_10
+    tasks:
+      - name: NamaaMrTydiReranking           # full: 918 queries, about 5 candidates each
+        splits: [test]
+        max_queries: 200
+
+  arabic_sts:
+    weight: 0.10
+    main_metric: cosine_spearman
+    tasks:
+      - name: STS17
+        subsets: [ar-ar]
+        splits: [test]
+      - name: STS22.v2
+        subsets: [ar]
+        splits: [test]
+
+  english_retrieval:
+    weight: 0.10
+    main_metric: ndcg_at_10
+    tasks:
+      - name: MLQARetrieval                  # full: 11,582 queries, 9,916 passages
+        subsets: [eng-eng]
+        splits: [test]
+        max_queries: 400
+        max_corpus: 800
+      - name: MultilingualNanoMSMARCORetrieval   # full: 50 queries, 5,043 passages
+        subsets: [en]
+        splits: [test]
+        max_corpus: 1000

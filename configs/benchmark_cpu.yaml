@@ -1,0 +1,17 @@
+# Light benchmark for a laptop without a GPU: the 10 shortlisted models in about a day on CPU.
+#   arbench run --config configs/benchmark_cpu.yaml
+# Same code and metrics as the full benchmark, on smaller fixed versions of the large tasks
+# (configs/tasks_cpu.yaml). The scores compare the models with each other; they are NOT
+# comparable with the full benchmark or the public MTEB leaderboard.
+extends: benchmark.yaml
+
+output_dir: results_cpu
+tasks_file: configs/tasks_cpu.yaml
+
+run:
+  device: cpu
+
+efficiency:                  # fewer texts: timing on CPU is slow too
+  n_queries: 50
+  n_documents: 64
+  batch_size: 16

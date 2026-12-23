@@ -6,4 +6,5 @@ __pycache__/
 .pytest_cache/
 # Results are kept in git; only MTEB's raw cache stays local.
 results/mteb_cache/
+results_cpu/mteb_cache/
 results_validation/mteb_cache/

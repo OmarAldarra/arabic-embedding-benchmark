@@ -134,6 +134,27 @@ arbench run --models bge-m3 --set run.batch_size=8 --set run.device=cuda
 Run all official comparisons on the same machine, because timings are only comparable on the
 same hardware.
 
+## 5b. Light benchmark on a laptop without a GPU
+
+When no GPU is available, run the light version. It finishes in about a day on a laptop CPU:
+
+```bash
+arbench run --config configs/benchmark_cpu.yaml
+```
+
+- Same code, models and metrics; the large tasks are smaller (`configs/tasks_cpu.yaml`):
+  a fixed random choice of queries, every passage judged for them, and random other
+  passages of the task as distractors. MIRACLReranking is left out.
+- The same seed picks the same queries and passages for every model, so the models can be
+  compared with each other. The scores are higher than on the full tasks and **cannot** be
+  compared with the full benchmark or the public MTEB leaderboard.
+- Results go to `results_cpu/`.
+- Measured: `e5-small` takes 9 minutes on 4 CPU cores. A model of about 0.5 billion
+  parameters takes about 15 times as long. Ten models of the current shortlist: about
+  15–20 hours, plus downloading the models.
+- Run it overnight with the laptop plugged in, and close other programs: the large models
+  need several GB of RAM. If it stops, start the same command again; finished tasks are kept.
+
 ## 6. Outputs
 
 ```
@@ -151,7 +172,7 @@ Everything in `results/` except `mteb_cache/` is saved in git. After a run, comm
 so everyone sees the same numbers:
 
 ```bash
-git add results results_validation
+git add results results_cpu results_validation
 git commit -m "Benchmark results: <models>, <machine>"
 git push
 ```
@@ -170,6 +191,7 @@ What `results.json` holds:
 |---|---|
 | `configs/benchmark.yaml` | Output folder, which suites run, fixed run settings (device, seed, batch size, length cap), efficiency settings |
 | `configs/tasks.yaml` | Suites, their weights and main metric, and the tasks with their subsets and splits |
+| `configs/benchmark_cpu.yaml`, `configs/tasks_cpu.yaml` | The light CPU benchmark: smaller fixed versions of the large tasks (section 5b) |
 | `configs/models.yaml` | The models to compare |
 | `configs/validation*.yaml` | The validation run: models, tasks, published scores and tolerance |
 
@@ -188,7 +210,8 @@ src/arbench/
     embedding/                     EmbeddingInterface, EmbeddingProviderFactory and providers/:
                                    MTEBProvider, SentenceTransformersProvider, OpenAIProvider
     tasks/                         TaskInterface, TaskProviderFactory and providers/:
-                                   MTEBTaskProvider, LocalBEIRTaskProvider
+                                   MTEBTaskProvider, LocalBEIRTaskProvider;
+                                   subsample.py: the smaller tasks of the light CPU benchmark
   models/                          data objects: TaskSpec, LoadedModel, and enums/
   helpers/
     config.py                      config loading (extends:, --set overrides, .env)
