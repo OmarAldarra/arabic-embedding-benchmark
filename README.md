@@ -144,7 +144,16 @@ results/
   config_used.yaml       the configuration of the last run
   <model>/results.json   everything about one model's run (format: schemas/results.schema.json)
   <model>/scores.csv     the same scores as a table
-  mteb_cache/            MTEB's raw results, used to skip finished tasks
+  mteb_cache/            MTEB's raw results, used to skip finished tasks (not in git)
+```
+
+Everything in `results/` except `mteb_cache/` is saved in git. After a run, commit and push it
+so everyone sees the same numbers:
+
+```bash
+git add results results_validation
+git commit -m "Benchmark results: <models>, <machine>"
+git push
 ```
 
 What `results.json` holds:

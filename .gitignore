@@ -4,4 +4,6 @@ __pycache__/
 *.pyc
 *.egg-info/
 .pytest_cache/
-results/
+# Results are kept in git; only MTEB's raw cache stays local.
+results/mteb_cache/
+results_validation/mteb_cache/
