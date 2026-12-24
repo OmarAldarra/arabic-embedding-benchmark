@@ -11,6 +11,41 @@ A benchmark for choosing embedding models for Arabic retrieval-augmented generat
 **What is measured and why** (tasks, datasets, metrics, weights, fixed settings) is in
 [METHODOLOGY.md](METHODOLOGY.md). This README covers how to run it.
 
+## The data: full and light versions
+
+Every task is a test: questions (or sentence pairs for STS), passages, and which passage
+answers which question. The public tasks are downloaded by MTEB from the Hugging Face Hub; the
+synthetic set is in this repository (`data/synthetic_wikipedia_ar/`). All Arabic data is MSA:
+there is no dialect task yet.
+
+There are two versions of the benchmark. They use the same code, models and metrics:
+
+- **Full** (`configs/benchmark.yaml` + `configs/tasks.yaml`, the default): every task whole.
+  Needs a GPU; about 650,000 passages per model. Results in `results/`.
+- **Light** (`configs/benchmark_cpu.yaml` + `configs/tasks_cpu.yaml`): the large tasks cut to a
+  fixed random part, the same for every model. Runs on a laptop CPU in about a day for 10
+  models. Results in `results_cpu/`. Light scores compare the models with each other, but not
+  with the full benchmark or the public leaderboard (section 5b).
+
+| Suite | Task | What it is | Full: questions / passages | Light: questions / passages |
+|---|---|---|---|---|
+| arabic_retrieval | MIRACLRetrievalHardNegatives | human-written Arabic questions on Wikipedia | 1,000 / 192,103 | **150 / about 1,800** |
+| arabic_retrieval | MLQARetrieval (Arabic) | Wikipedia questions, translated from English | 5,333 / 4,646 | **400 / 800** |
+| arabic_retrieval | XPQARetrieval | real customer questions about products | 750 / 1,495 | 750 / 1,495 (whole) |
+| arabic_retrieval | SadeemQuestionRetrieval.v2 | Arabic questions to articles | 2,089 / 18,174 | **300 / 1,200** |
+| arabic_retrieval | WebFAQRetrieval | FAQ pages from the web | 10,000 / 142,664 | **500 / 2,500** |
+| synthetic | SyntheticWikiArRetrieval | our LLM-generated questions (subtask 2) | 249 / 691 | 249 / 691 (whole) |
+| synthetic | SyntheticWikiArReviewedRetrieval | the 50 that passed the human review | 50 / 691 | 50 / 691 (whole) |
+| arabic_reranking | MIRACLReranking | about 100 candidates per question to order | 2,896 / 287,181 | **left out** |
+| arabic_reranking | NamaaMrTydiReranking | about 5 candidates per question to order | 918 / 4,586 | **200 / about 1,000** |
+| arabic_sts | STS17 | sentence pairs with a similarity score | 250 pairs | 250 pairs (whole) |
+| arabic_sts | STS22.v2 | news article pairs with a similarity score | 193 pairs | 193 pairs (whole) |
+| english_retrieval | MLQARetrieval (English) | Wikipedia questions | 11,582 / 9,916 | **400 / 800** |
+| english_retrieval | MultilingualNanoMSMARCORetrieval | web search questions | 50 / 5,043 | **50 / 1,000** |
+
+In bold: what the light version cuts. Its passages are every passage judged for the chosen
+questions plus random other passages of the same task, so wrong answers stay in the test.
+
 ## 1. Install
 
 You need Python 3.10 or newer and git. A GPU with CUDA is needed for the full benchmark;
